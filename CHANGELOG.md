@@ -36,6 +36,8 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   longer fall back to separate local business data when cloud loading fails.
 - Starting, pausing, resuming, and finishing a session now use cloud-authoritative
   writes, and each completion is deduplicated by its session ID.
+- Deleted completion history no longer reappears in the timeline through a
+  stale daily-plan reference.
 - The completed-task calendar keeps archived goal-task names, labels every
   entry as a completed goal or periodic task, and omits deleted tasks.
 - RSIP group creation and editing remain available against databases that have

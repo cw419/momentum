@@ -147,6 +147,18 @@ describe('completedHistoryToEvents', () => {
     ]);
   });
 
+  it('does not recreate a deleted history record from an orphaned plan reference', () => {
+    const events = completedHistoryToEvents(
+      [],
+      [makePlanItem({ completionHistoryId: 'deleted-history' })],
+      new Map([['chain-1', { name: '论文代码' } as Chain]]),
+      tr,
+      '2026-08-25',
+    );
+
+    expect(events).toEqual([]);
+  });
+
   it('keeps archived goal tasks in the timeline and labels them completed', () => {
     const chain = {
       name: '完成论文',

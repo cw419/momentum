@@ -78,7 +78,11 @@ export function completedHistoryToEvents(
       description: item.description,
       notes: item.notes,
     }));
-  const timedHistoryIds = new Set(timedHistory.map((item) => item.id));
+  const legacyHistoryIds = new Set(
+    history
+      .filter((item) => item.id && !item.startedAt)
+      .map((item) => item.id!),
+  );
   const legacyPlannedRecords = completedPlanItems
     .filter(
       (item) =>
@@ -87,7 +91,7 @@ export function completedHistoryToEvents(
         item.completedAt &&
         localDate(item.completedAt) === today &&
         (!item.completionHistoryId ||
-          !timedHistoryIds.has(item.completionHistoryId)),
+          legacyHistoryIds.has(item.completionHistoryId)),
     )
     .map((item) => ({
       id: `plan-${item.id}`,
