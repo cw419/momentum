@@ -183,7 +183,9 @@ export function useExceptionRuleOperations(params: {
       params.onRuleUsed?.(rule, pendingActionType, pauseOptions);
 
       if (pendingActionType === 'pause') {
-        params.onPause(pauseOptions?.duration);
+        await params.onPause(
+          pauseOptions?.autoResume ? pauseOptions.duration : undefined,
+        );
         if (pauseOptions?.duration && pauseOptions.autoResume) {
           params.scheduleAutoResume(Math.floor(pauseOptions.duration / 60));
         }

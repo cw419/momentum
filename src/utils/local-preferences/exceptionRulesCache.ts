@@ -1,8 +1,9 @@
+import { preferenceStorage } from './preferenceStorage';
 import { LOCAL_STORAGE_KEYS } from './keys';
 
 export function getExceptionRules(): string | null {
   try {
-    return localStorage.getItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES);
+    return preferenceStorage.getItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES);
   } catch {
     return null;
   }
@@ -10,7 +11,7 @@ export function getExceptionRules(): string | null {
 
 export function setExceptionRules(data: string): void {
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES, data);
+    preferenceStorage.setItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES, data);
   } catch {
     // ignore quota errors
   }
@@ -18,7 +19,7 @@ export function setExceptionRules(data: string): void {
 
 export function getExceptionRulesUsage(): string | null {
   try {
-    return localStorage.getItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_USAGE);
+    return preferenceStorage.getItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_USAGE);
   } catch {
     return null;
   }
@@ -26,7 +27,7 @@ export function getExceptionRulesUsage(): string | null {
 
 export function setExceptionRulesUsage(data: string): void {
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_USAGE, data);
+    preferenceStorage.setItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_USAGE, data);
   } catch {
     // ignore quota errors
   }
@@ -34,7 +35,9 @@ export function setExceptionRulesUsage(data: string): void {
 
 export function getExceptionRulesMigration(): string | null {
   try {
-    return localStorage.getItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION);
+    return preferenceStorage.getItem(
+      LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION,
+    );
   } catch {
     return null;
   }
@@ -42,7 +45,10 @@ export function getExceptionRulesMigration(): string | null {
 
 export function setExceptionRulesMigration(data: string): void {
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION, data);
+    preferenceStorage.setItem(
+      LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION,
+      data,
+    );
   } catch {
     // ignore quota errors
   }
@@ -50,7 +56,7 @@ export function setExceptionRulesMigration(data: string): void {
 
 export function clearExceptionRulesMigration(): void {
   try {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION);
+    preferenceStorage.removeItem(LOCAL_STORAGE_KEYS.EXCEPTION_RULES_MIGRATION);
   } catch {
     // ignore errors
   }

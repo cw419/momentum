@@ -90,7 +90,7 @@ export class RuleRepository {
       };
 
       const rules = [...existingRules, newRule];
-      this.persistence.saveRules(rules);
+      await this.persistence.saveRules(rules);
 
       return newRule;
     } catch (error) {
@@ -131,7 +131,7 @@ export class RuleRepository {
       const updatedRule = { ...rules[ruleIndex], ...updates };
       rules[ruleIndex] = updatedRule;
 
-      this.persistence.saveRules(rules);
+      await this.persistence.saveRules(rules);
       return updatedRule;
     } catch (error) {
       if (error instanceof ExceptionRuleException) {
@@ -154,7 +154,7 @@ export class RuleRepository {
       const ruleIndex = this.getRuleIndexOrThrow(rules, id);
 
       rules[ruleIndex].isActive = false;
-      this.persistence.saveRules(rules);
+      await this.persistence.saveRules(rules);
     } catch (error) {
       if (error instanceof ExceptionRuleException) {
         throw error;
@@ -177,14 +177,14 @@ export class RuleRepository {
     if (ruleIndex !== -1) {
       rules[ruleIndex].usageCount += 1;
       rules[ruleIndex].lastUsedAt = new Date();
-      this.persistence.saveRules(rules);
+      await this.persistence.saveRules(rules);
     }
   }
 
   /**
    * 保存规则列表（用于批量操作）
    */
-  saveRules(rules: ExceptionRule[]): void {
-    this.persistence.saveRules(rules);
+  async saveRules(rules: ExceptionRule[]): Promise<void> {
+    await this.persistence.saveRules(rules);
   }
 }

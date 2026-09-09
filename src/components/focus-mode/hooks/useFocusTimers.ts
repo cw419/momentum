@@ -57,18 +57,42 @@ export function useFocusTimers({
 
     const sessionId = `${session.chainId}_${session.startedAt.getTime()}`;
 
-    if (!forwardTimerManager.hasTimer(sessionId)) {
+    if (
+      storage.kind !== 'supabase' &&
+      !forwardTimerManager.hasTimer(sessionId)
+    ) {
       forwardTimerManager.startTimer(sessionId);
     }
 
     const updateForwardTimer = () => {
-      if (session.isPaused && !forwardTimerManager.isPaused(sessionId)) {
+      if (
+        storage.kind !== 'supabase' &&
+        session.isPaused &&
+        !forwardTimerManager.isPaused(sessionId)
+      ) {
         forwardTimerManager.pauseTimer(sessionId);
-      } else if (!session.isPaused && forwardTimerManager.isPaused(sessionId)) {
+      } else if (
+        storage.kind !== 'supabase' &&
+        !session.isPaused &&
+        forwardTimerManager.isPaused(sessionId)
+      ) {
         forwardTimerManager.resumeTimer(sessionId);
       }
 
-      const elapsed = forwardTimerManager.getCurrentElapsed(sessionId);
+      const elapsed =
+        storage.kind === 'supabase'
+          ? Math.max(
+              0,
+              Math.floor(
+                ((session.isPaused
+                  ? (session.pausedAt?.getTime() ?? Date.now())
+                  : Date.now()) -
+                  session.startedAt.getTime() -
+                  session.totalPausedTime) /
+                  1000,
+              ),
+            )
+          : forwardTimerManager.getCurrentElapsed(sessionId);
       setForwardElapsedSeconds(elapsed);
 
       if (chain.minimumDuration && chain.minimumDuration > 0) {
@@ -92,7 +116,7 @@ export function useFocusTimers({
     return () => {
       clearInterval(interval);
     };
-  }, [chain.minimumDuration, isDurationless, session]);
+  }, [chain.minimumDuration, isDurationless, session, storage.kind]);
 
   useEffect(() => {
     if (isDurationless) return;

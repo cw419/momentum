@@ -1,6 +1,7 @@
 import type { MomentumStorage } from '../../storage/MomentumStorage';
 import { getAppStateSnapshot } from '../../stores/appShellStore';
 import { useAppDataLoad } from '../hooks/useAppDataLoad';
+import { useCloudRefresh } from '../hooks/useCloudRefresh';
 import { useAuthController } from '../hooks/useAuthController';
 import { usePeriodicCleanup } from '../hooks/usePeriodicCleanup';
 import { useServiceLifecycle } from '../hooks/useServiceLifecycle';
@@ -13,18 +14,24 @@ export function useAppShellBootstrap(
   state: AppShellStateController,
 ) {
   const { isInitialized } = useServiceLifecycle();
-  useAuthController({
+  const auth = useAuthController({
     storage,
     resetAppState: state.resetAppState,
     setState: state.setState,
     resetUIState: state.resetUIState,
   });
+  const isAuthReady = auth?.isAuthReady ?? true;
 
   const { isLoadingData } = useAppDataLoad({
     storage,
-    isInitialized,
+    isInitialized: isInitialized && isAuthReady,
     setState: state.setState,
   });
+  useCloudRefresh(
+    storage,
+    isInitialized && isAuthReady && !isLoadingData,
+    state.setState,
+  );
   useViewValidation({
     chains: state.chains,
     activeSession: state.activeSession,

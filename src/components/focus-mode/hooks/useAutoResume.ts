@@ -1,19 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MomentumStorage } from '../../../storage/MomentumStorage';
 import type { ActiveSession } from '../../../types';
 import { localPreferences } from '../../../utils/localPreferences';
 
 interface UseAutoResumeParams {
   session: ActiveSession;
+  storage?: MomentumStorage;
   onResume: () => void;
 }
 
-export function useAutoResume({ session, onResume }: UseAutoResumeParams) {
+export function useAutoResume({
+  session,
+  onResume,
+  storage,
+}: UseAutoResumeParams) {
   const [autoResumeAt, setAutoResumeAt] = useState<number | null>(null);
   const [resumeCountdown, setResumeCountdown] = useState(0);
   const [elapsedPauseTime, setElapsedPauseTime] = useState(0);
   const resumeTimeoutRef = useRef<number | null>(null);
 
   const clearAutoResumeSchedule = useCallback(() => {
+    if (storage?.setSessionPaused) return;
     const data = localPreferences.getAutoResume();
     if (data && data.chainId === session.chainId) {
       localPreferences.clearAutoResume();
@@ -26,7 +33,7 @@ export function useAutoResume({ session, onResume }: UseAutoResumeParams) {
 
     setAutoResumeAt(null);
     setResumeCountdown(0);
-  }, [session.chainId]);
+  }, [session.chainId, storage]);
 
   const setupAutoResumeTimer = useCallback(
     (resumeTime: number) => {
@@ -51,6 +58,7 @@ export function useAutoResume({ session, onResume }: UseAutoResumeParams) {
 
   const scheduleAutoResume = useCallback(
     (minutes: number) => {
+      if (storage?.setSessionPaused) return;
       const resumeTime = Date.now() + minutes * 60 * 1000;
       setAutoResumeAt(resumeTime);
 
@@ -62,12 +70,16 @@ export function useAutoResume({ session, onResume }: UseAutoResumeParams) {
 
       setupAutoResumeTimer(resumeTime);
     },
-    [session.chainId, session.startedAt, setupAutoResumeTimer],
+    [session.chainId, session.startedAt, setupAutoResumeTimer, storage],
   );
 
   // 加载已有的自动恢复计划
   useEffect(() => {
     if (!session.isPaused) return;
+    if (storage?.setSessionPaused) {
+      setAutoResumeAt(session.autoResumeAt?.getTime() ?? null);
+      return;
+    }
 
     const data = localPreferences.getAutoResume();
     if (!data) return;
@@ -86,6 +98,8 @@ export function useAutoResume({ session, onResume }: UseAutoResumeParams) {
       }
     }
   }, [
+    storage,
+    session.autoResumeAt,
     clearAutoResumeSchedule,
     onResume,
     session.chainId,

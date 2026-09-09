@@ -1,6 +1,7 @@
+import { preferenceStorage } from './preferenceStorage';
 export function getRaw(key: string): string | null {
   try {
-    return localStorage.getItem(key);
+    return preferenceStorage.getItem(key);
   } catch {
     return null;
   }
@@ -8,7 +9,7 @@ export function getRaw(key: string): string | null {
 
 export function setRaw(key: string, value: string): void {
   try {
-    localStorage.setItem(key, value);
+    preferenceStorage.setItem(key, value);
   } catch {
     // ignore quota errors
   }
@@ -16,7 +17,7 @@ export function setRaw(key: string, value: string): void {
 
 export function remove(key: string): void {
   try {
-    localStorage.removeItem(key);
+    preferenceStorage.removeItem(key);
   } catch {
     // ignore errors
   }
@@ -25,8 +26,8 @@ export function remove(key: string): void {
 export function getAllKeys(): string[] {
   try {
     const keys: string[] = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < preferenceStorage.length; i++) {
+      const key = preferenceStorage.key(i);
       if (key) keys.push(key);
     }
     return keys;

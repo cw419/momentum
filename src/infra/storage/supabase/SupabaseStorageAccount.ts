@@ -21,6 +21,36 @@ export abstract class SupabaseStorageAccount
     CheckinGateway,
     PetStore
 {
+  getPreferences = async (): Promise<Record<string, string>> => {
+    const user = await this.ctx.getCurrentUser();
+    if (!user) throw new Error('Not authenticated');
+    const { data, error } = await this.ctx
+      .getClient()
+      .from('account_preferences')
+      .select('key, value')
+      .eq('user_id', user.id);
+    if (error) throw new Error(error.message);
+    return Object.fromEntries(
+      (data ?? [])
+        .filter((row) => row.value !== null)
+        .map((row) => [row.key, row.value as string]),
+    );
+  };
+  writePreference = async (
+    key: string,
+    value: string | null,
+    previous: string | null,
+  ): Promise<void> => {
+    const { error } = await this.ctx
+      .getClient()
+      .rpc('write_account_preference', {
+        preference_key: key,
+        preference_value: value,
+        previous_value: previous,
+      });
+    if (error) throw new Error(error.message);
+  };
+
   getCurrentUser: AuthGateway['getCurrentUser'] = () =>
     authApi.getCurrentUser();
   waitForAuthentication: AuthGateway['waitForAuthentication'] = (maxWaitTime) =>

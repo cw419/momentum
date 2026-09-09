@@ -2,7 +2,6 @@ import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ActiveSession } from '../../../types';
 import {
-  AUTO_COMPLETION_GRACE_MINUTES,
   getAutoCompletionAt,
   useSessionAutoCompletion,
 } from './useSessionAutoCompletion';
@@ -51,7 +50,7 @@ describe('useSessionAutoCompletion', () => {
     });
     expect(onAutoComplete).toHaveBeenCalledWith(
       new Date('2026-09-02T14:55:00.000Z'),
-      55,
+      25,
     );
   });
 
@@ -73,7 +72,7 @@ describe('useSessionAutoCompletion', () => {
     );
     expect(onAutoComplete).toHaveBeenCalledWith(
       new Date('2026-09-02T15:00:00.000Z'),
-      25 + AUTO_COMPLETION_GRACE_MINUTES,
+      25,
     );
   });
 

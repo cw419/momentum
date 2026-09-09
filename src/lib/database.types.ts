@@ -9,6 +9,23 @@ export type Json =
 export interface Database {
   public: {
     Tables: {
+      account_preferences: {
+        Row: {
+          user_id: string;
+          key: string;
+          value: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          key: string;
+          value?: string | null;
+          updated_at?: string;
+        };
+        Update: { value?: string | null; updated_at?: string };
+        Relationships: [];
+      };
+
       chains: {
         Row: {
           id: string;
@@ -180,6 +197,8 @@ export interface Database {
           duration: number;
           is_paused: boolean;
           paused_at: string | null;
+          auto_resume_at: string | null;
+          auto_complete_at: string | null;
           total_paused_time: number;
           is_forward_timer: boolean | null;
           forward_elapsed_time: number | null;
@@ -193,6 +212,8 @@ export interface Database {
           duration: number;
           is_paused?: boolean;
           paused_at?: string | null;
+          auto_resume_at?: string | null;
+          auto_complete_at?: string | null;
           total_paused_time?: number;
           is_forward_timer?: boolean | null;
           forward_elapsed_time?: number | null;
@@ -206,6 +227,8 @@ export interface Database {
           duration?: number;
           is_paused?: boolean;
           paused_at?: string | null;
+          auto_resume_at?: string | null;
+          auto_complete_at?: string | null;
           total_paused_time?: number;
           is_forward_timer?: boolean | null;
           forward_elapsed_time?: number | null;
@@ -695,6 +718,37 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
+      change_focus_pause: {
+        Args: {
+          target_session: string;
+          paused: boolean;
+          resume_after_seconds?: number;
+        };
+        Returns: undefined;
+      };
+      write_account_preference: {
+        Args: {
+          preference_key: string;
+          preference_value: string | null;
+          previous_value: string | null;
+        };
+        Returns: undefined;
+      };
+
+      finish_focus_session: {
+        Args: {
+          target_session: string;
+          successful: boolean;
+          completion_description?: string;
+          completion_notes?: string;
+        };
+        Returns: undefined;
+      };
+      schedule_focus_resume: {
+        Args: { target_session: string; resume_at: string | null };
+        Returns: undefined;
+      };
+
       perform_daily_checkin: {
         Args: {
           target_user_id: string;

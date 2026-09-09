@@ -60,6 +60,8 @@ interface ActiveSession {
   isPaused: boolean; // 是否暂停
   pausedAt?: Date; // 暂停时间
   totalPausedTime: number; // 总暂停时长（毫秒）
+  autoResumeAt?: Date; // 服务端自动恢复时刻
+  autoCompleteAt?: Date; // 服务端自动完成时刻
   isForwardTimer?: boolean; // 是否正向计时
   forwardElapsedTime?: number; // 正向计时已用时间（秒）
 }
@@ -92,6 +94,8 @@ paused_at: timestamptz
 total_paused_time: integer DEFAULT 0
 is_forward_timer: boolean
 forward_elapsed_time: integer
+auto_resume_at: timestamptz
+auto_complete_at: timestamptz
 ```
 
 ---
@@ -176,10 +180,13 @@ sequenceDiagram
 对话框仍未确认，应用也会按成功完成执行正常结算、清除活动会话并写入完成历史。暂停
 期间不消耗计划时长或 30 分钟宽限期；恢复后截止时刻会相应顺延。
 
-若应用在截止时刻未运行、电脑处于睡眠状态，或浏览器冻结了后台计时器，应用恢复后会
-立即补做自动完成。记录的 `completedAt` 使用原本的截止时刻，`actualDuration` 固定为
-计划时长加 30 分钟，因此恢复延迟不会继续放大时间轴或用时统计。无时长的正向计时
-任务不应用这一上限。
+Supabase 中每分钟运行一次到期处理。即使应用退出、电脑休眠或浏览器冻结，到期任务也会
+由数据库按成功完成结算；客户端恢复后通过 Realtime 或前台刷新读取结果。记录的
+`completedAt` 使用原本的截止时刻，`actualDuration` 使用计划专注时长，30 分钟确认宽限
+不计入专注统计。无时长的正向计时任务不应用这一上限。
+
+开始、暂停、恢复和完成都会先写入 Supabase 事务，再更新客户端界面。每次活动会话有稳定
+UUID，完成历史以该 UUID 去重，从而防止桌面端和网页端同时确认时生成两条记录。
 
 ### 完成任务流程
 
@@ -192,8 +199,8 @@ sequenceDiagram
 
     User->>FocusMode: 完成任务
     FocusMode->>useSessionsDomain: handleCompleteSession()
-    useSessionsDomain->>useSessionsDomain: 更新 chain.currentStreak
-    useSessionsDomain->>useSessionsDomain: 创建 CompletionHistory
+    useSessionsDomain->>Storage: finishSession() RPC
+    Storage->>Storage: 原子更新任务、历史、计划和赌注
 
     alt 任务组任务
         useSessionsDomain->>useSessionsDomain: incrementGroupCompletionCount()
@@ -202,9 +209,7 @@ sequenceDiagram
         end
     end
 
-    useSessionsDomain->>Storage: saveChains()
-    useSessionsDomain->>Storage: saveCompletionHistory()
-    useSessionsDomain->>Storage: saveActiveSession(null)
+    Storage-->>useSessionsDomain: 重新读取云端快照
 
     opt 宠物系统
         useSessionsDomain->>useSessionsDomain: onPetTaskCompleted()

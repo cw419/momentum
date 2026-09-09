@@ -105,7 +105,7 @@ export async function getCompletionHistory(
     return (data as CompletionHistorySelectRow[]).map(mapCompletionHistoryRow);
   }
 
-  if (error && !isMissingTimingColumns(error)) return [];
+  if (error && !isMissingTimingColumns(error)) throw new Error(error.message);
 
   const { data: basicData, error: basicError } = await client
     .from('completion_history')
@@ -113,7 +113,8 @@ export async function getCompletionHistory(
     .eq('user_id', user.id)
     .order('completed_at', { ascending: false });
 
-  if (basicError || !basicData) return [];
+  if (basicError) throw new Error(basicError.message);
+  if (!basicData) return [];
 
   return (basicData as CompletionHistoryBasicRow[]).map(
     mapBasicCompletionHistoryRow,

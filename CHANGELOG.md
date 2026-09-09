@@ -9,6 +9,10 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Fixed-duration sessions are now settled by Supabase 30 minutes after their
+  planned end, so auto-completion still runs while every client is closed.
+- Account preferences and cross-device refresh now use Supabase Realtime; pet
+  progress remains device-local.
 - Fixed-duration sessions now auto-complete after a 30-minute grace period,
   capping both their completion timestamp and recorded actual duration even
   when the app resumes after the deadline.
@@ -28,6 +32,10 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Desktop and web now require the same configured Supabase project and no
+  longer fall back to separate local business data when cloud loading fails.
+- Starting, pausing, resuming, and finishing a session now use cloud-authoritative
+  writes, and each completion is deduplicated by its session ID.
 - The completed-task calendar keeps archived goal-task names, labels every
   entry as a completed goal or periodic task, and omits deleted tasks.
 - RSIP group creation and editing remain available against databases that have

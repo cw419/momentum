@@ -126,6 +126,19 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = locale;
   }, [locale]);
 
+  useEffect(() => {
+    const refreshLanguage = () => {
+      const stored = localPreferences.getLanguage();
+      if (stored) setLanguageState(stored);
+    };
+    window.addEventListener('momentum-preferences-changed', refreshLanguage);
+    return () =>
+      window.removeEventListener(
+        'momentum-preferences-changed',
+        refreshLanguage,
+      );
+  }, []);
+
   const t = useCallback(
     (key: TranslationKey, params?: TranslationParams) => {
       const dict = translations[language];

@@ -42,6 +42,19 @@ export abstract class SupabaseStorageCore implements StorageCapabilityProvider {
     return supabase;
   }
 
+  subscribeToChanges(callback: () => void): () => void {
+    const client = this.getClient();
+    const channel = client
+      .channel(`account-sync-${crypto.randomUUID()}`)
+      .on('postgres_changes', { event: '*', schema: 'public' }, callback)
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') callback();
+      });
+    return () => {
+      void client.removeChannel(channel);
+    };
+  }
+
   clearSchemaCache(): void {
     this.schemaCache.clear();
     this.sessionSchemaVerified.clear();

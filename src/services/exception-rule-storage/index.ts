@@ -123,7 +123,7 @@ export class ExceptionRuleStorageService {
       );
 
       if (validRecords.length !== records.length) {
-        this.usageRepo.saveUsageRecords(validRecords);
+        await this.usageRepo.saveUsageRecords(validRecords);
       }
     } catch (error) {
       logger.warn(
@@ -151,8 +151,8 @@ export class ExceptionRuleStorageService {
     mergeStrategy: 'replace' | 'merge' = 'merge',
   ): Promise<void> {
     if (mergeStrategy === 'replace') {
-      this.ruleRepo.saveRules(data.rules);
-      this.usageRepo.saveUsageRecords(data.usageRecords);
+      await this.ruleRepo.saveRules(data.rules);
+      await this.usageRepo.saveUsageRecords(data.usageRecords);
     } else {
       const existingRules = await this.ruleRepo.getRules();
       const existingRecords = await this.usageRepo.getUsageRecords();
@@ -172,8 +172,8 @@ export class ExceptionRuleStorageService {
         })),
       ];
 
-      this.ruleRepo.saveRules(mergedRules);
-      this.usageRepo.saveUsageRecords(mergedRecords);
+      await this.ruleRepo.saveRules(mergedRules);
+      await this.usageRepo.saveUsageRecords(mergedRecords);
     }
   }
 }

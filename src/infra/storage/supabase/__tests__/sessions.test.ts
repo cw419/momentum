@@ -311,16 +311,14 @@ describe('sessions.ts', () => {
       expect(result).toBeNull();
     });
 
-    it('should return null on error', async () => {
+    it('should surface database errors', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('UNKNOWN', 'Database error'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getActiveSession(ctx);
-
-      expect(result).toBeNull();
+      await expect(getActiveSession(ctx)).rejects.toThrow('Database error');
     });
 
     it('should return null when no active session exists', async () => {
@@ -478,7 +476,7 @@ describe('sessions.ts', () => {
   });
 
   describe('saveActiveSession', () => {
-    it('should return early when user is not authenticated', async () => {
+    it('should reject writes when user is not authenticated', async () => {
       const ctx = createMockContext({ user: null });
       const session: ActiveSession = {
         id: 'session-1',
@@ -489,7 +487,9 @@ describe('sessions.ts', () => {
         totalPausedTime: 0,
       };
 
-      await saveActiveSession(ctx, session);
+      await expect(saveActiveSession(ctx, session)).rejects.toThrow(
+        'Not authenticated',
+      );
 
       expect(ctx.mockClient.from).not.toHaveBeenCalled();
     });

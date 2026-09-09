@@ -9,6 +9,7 @@ import {
   ExceptionRuleError,
   ExceptionRuleException,
 } from '../../types';
+import { flushPreferences } from '../../utils/local-preferences/preferenceStorage';
 import { localPreferences } from '../../utils/localPreferences';
 import { randomId } from '../../utils/random';
 
@@ -48,9 +49,10 @@ export class RulePersistence {
   /**
    * 保存规则列表到存储
    */
-  saveRules(rules: ExceptionRule[]): void {
+  async saveRules(rules: ExceptionRule[]): Promise<void> {
     try {
       localPreferences.setExceptionRules(JSON.stringify(rules));
+      await flushPreferences();
     } catch (error) {
       throw new ExceptionRuleException(
         ExceptionRuleError.STORAGE_ERROR,
@@ -74,9 +76,10 @@ export class RulePersistence {
   /**
    * 保存使用记录列表到存储
    */
-  saveUsageRecords(records: RuleUsageRecord[]): void {
+  async saveUsageRecords(records: RuleUsageRecord[]): Promise<void> {
     try {
       localPreferences.setExceptionRulesUsage(JSON.stringify(records));
+      await flushPreferences();
     } catch (error) {
       throw new ExceptionRuleException(
         ExceptionRuleError.STORAGE_ERROR,

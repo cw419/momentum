@@ -19,6 +19,8 @@ type ActiveSessionRowLike = {
   duration: number;
   is_paused: boolean;
   paused_at: string | null;
+  auto_resume_at?: string | null;
+  auto_complete_at?: string | null;
   total_paused_time: number;
   is_forward_timer?: boolean | null;
   forward_elapsed_time?: number | null;
@@ -42,6 +44,8 @@ export function mapActiveSessionRow(row: ActiveSessionRowLike): ActiveSession {
     duration: row.duration,
     isPaused: row.is_paused,
     pausedAt: row.paused_at,
+    autoResumeAt: row.auto_resume_at,
+    autoCompleteAt: row.auto_complete_at,
     totalPausedTime: row.total_paused_time,
     isForwardTimer: row.is_forward_timer ?? false,
     forwardElapsedTime: row.forward_elapsed_time ?? 0,

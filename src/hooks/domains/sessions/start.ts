@@ -43,7 +43,8 @@ function buildActiveSession(params: {
   dailyPlanItemId?: string;
 }): ActiveSession {
   return {
-    ...(params.bettingSessionId ? { id: params.bettingSessionId } : {}),
+    id: params.bettingSessionId ?? crypto.randomUUID(),
+    isForwardTimer: Boolean(params.chain.isDurationless),
     chainId: params.chainId,
     dailyPlanItemId: params.dailyPlanItemId,
     startedAt: new Date(),
@@ -92,23 +93,6 @@ export function createStartChainHandler({
         'Failed to persist scheduled sessions',
         { chainId },
         normalizeUnknownError(error),
-      );
-    });
-  }
-
-  function persistActiveSession(chainId: string, session: ActiveSession): void {
-    storage.saveActiveSession(session).catch((error) => {
-      logger.error(
-        'SESSIONS',
-        'Failed to persist active session',
-        { chainId },
-        normalizeUnknownError(error),
-      );
-      toast.error(
-        tr(
-          '无法保存任务会话：数据库可能处于只读状态或写入被拒绝（查看控制台）',
-          'Failed to persist session: database may be read-only or write is denied (check console).',
-        ),
       );
     });
   }
@@ -170,7 +154,10 @@ export function createStartChainHandler({
     }
   }
 
-  function startSingleChain(chain: Chain, dailyPlanItemId?: string): void {
+  async function startSingleChain(
+    chain: Chain,
+    dailyPlanItemId?: string,
+  ): Promise<void> {
     const currentState = readState();
     const existingScheduledSession = findScheduledSession(chain.id);
     const bettingSessionId =
@@ -209,7 +196,7 @@ export function createStartChainHandler({
       );
     }
 
-    persistActiveSession(chain.id, activeSession);
+    await storage.saveActiveSession(activeSession);
     if (updatedDailyPlans !== currentState.dailyPlans) {
       storage.saveDailyPlans(updatedDailyPlans).catch((error) => {
         logger.error(
@@ -260,7 +247,22 @@ export function createStartChainHandler({
       return;
     }
 
-    startSingleChain(chain, dailyPlanItemId);
+    try {
+      await startSingleChain(chain, dailyPlanItemId);
+    } catch (error) {
+      logger.error(
+        'SESSIONS',
+        'Failed to start cloud session',
+        undefined,
+        normalizeUnknownError(error),
+      );
+      toast.error(
+        tr(
+          '任务未开始：云端保存失败，请重试。',
+          'Task did not start: cloud save failed. Please retry.',
+        ),
+      );
+    }
   }
 
   return handleStartChain;

@@ -20,6 +20,7 @@ import {
   updateChainsForFailure,
   updateChainsForSuccess,
 } from './completionState';
+import { toast } from '../../../utils/toast';
 import { setPlanItemStatus } from '../../../utils/dailyPlans';
 
 async function persistCompletionHistoryAndCleanupSupabase(
@@ -290,7 +291,60 @@ export function createCompletionHandlers({
     onNavigateToDashboard?.();
   };
 
+  const finishCloudSession = async (
+    successful: boolean,
+    description?: string,
+    notes?: string,
+  ) => {
+    const session = readState().activeSession;
+    if (!session || !storage.finishSession) return;
+    try {
+      await storage.finishSession(session, successful, description, notes);
+      const [
+        chains,
+        dailyPlans,
+        activeSession,
+        completionHistory,
+        taskTimeStats,
+      ] = await Promise.all([
+        storage.getActiveChains(),
+        storage.getDailyPlans(),
+        storage.getActiveSession(),
+        storage.getCompletionHistory(),
+        storage.getTaskTimeStats(),
+      ]);
+      setState((prev) => ({
+        ...prev,
+        chains,
+        chainsRevision: prev.chainsRevision + 1,
+        dailyPlans,
+        activeSession,
+        completionHistory,
+        taskTimeStats,
+      }));
+      setActiveSessionId(activeSession?.id ?? null);
+      if (!activeSession) onNavigateToDashboard?.();
+    } catch (error) {
+      logger.error(
+        'SESSIONS',
+        'Cloud settlement failed',
+        undefined,
+        normalizeUnknownError(error),
+      );
+      toast.error(
+        tr(
+          '云端结算失败，请重试；任务状态将从云端恢复。',
+          'Cloud settlement failed. Please retry; session state will refresh from the cloud.',
+        ),
+      );
+    }
+  };
+
   const handleCompleteSession = (description?: string, notes?: string) => {
+    if (storage.finishSession) {
+      void finishCloudSession(true, description, notes);
+      return;
+    }
     completeSession(description, notes);
   };
 
@@ -298,10 +352,18 @@ export function createCompletionHandlers({
     completedAt: Date,
     actualDuration: number,
   ) => {
+    if (storage.finishSession) {
+      void finishCloudSession(true);
+      return;
+    }
     completeSession(undefined, undefined, { completedAt, actualDuration });
   };
 
   const handleInterruptSession = (reason?: string) => {
+    if (storage.finishSession) {
+      void finishCloudSession(false, undefined, reason);
+      return;
+    }
     const currentState = readState();
     const activeSession = currentState.activeSession;
     if (!activeSession) return;

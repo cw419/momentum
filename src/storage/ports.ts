@@ -51,6 +51,23 @@ export interface DailyPlanStore {
 }
 
 export interface SessionStore {
+  setSessionPaused?(
+    session: ActiveSession,
+    paused: boolean,
+    resumeAfterSeconds?: number,
+  ): Promise<void>;
+  finishSession?(
+    session: ActiveSession,
+    successful: boolean,
+    description?: string,
+    notes?: string,
+  ): Promise<void>;
+  scheduleSessionResume?(
+    session: ActiveSession,
+    resumeAt: Date | null,
+  ): Promise<void>;
+  subscribeToChanges?(callback: () => void): () => void;
+
   getScheduledSessions(): Promise<ScheduledSession[]>;
   saveScheduledSessions(sessions: ScheduledSession[]): Promise<void>;
   setScheduledSession(session: ScheduledSession): Promise<void>;
@@ -119,6 +136,13 @@ export interface AuthGateway {
 }
 
 export interface UserSettingsGateway {
+  getPreferences?(): Promise<Record<string, string>>;
+  writePreference?(
+    key: string,
+    value: string | null,
+    previous: string | null,
+  ): Promise<void>;
+
   getGamblingSettings(): Promise<Result<GamblingSettings, AppError>>;
   toggleGamblingMode(): Promise<Result<UpdateSettingsResult, AppError>>;
   isGamblingModeEnabled(): Promise<Result<boolean, AppError>>;

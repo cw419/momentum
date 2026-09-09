@@ -1,9 +1,12 @@
+import { preferenceStorage } from './preferenceStorage';
 import { LOCAL_STORAGE_KEYS } from './keys';
 import type { CanvasState } from './types';
 
 export function getCanvasState(): CanvasState | null {
   try {
-    const stored = localStorage.getItem(LOCAL_STORAGE_KEYS.RSIP_CANVAS_STATE);
+    const stored = preferenceStorage.getItem(
+      LOCAL_STORAGE_KEYS.RSIP_CANVAS_STATE,
+    );
     if (!stored) return null;
 
     const parsed = JSON.parse(stored) as CanvasState;
@@ -22,7 +25,7 @@ export function getCanvasState(): CanvasState | null {
 
 export function setCanvasState(state: CanvasState): void {
   try {
-    localStorage.setItem(
+    preferenceStorage.setItem(
       LOCAL_STORAGE_KEYS.RSIP_CANVAS_STATE,
       JSON.stringify(state),
     );
@@ -33,7 +36,7 @@ export function setCanvasState(state: CanvasState): void {
 
 export function clearCanvasState(): void {
   try {
-    localStorage.removeItem(LOCAL_STORAGE_KEYS.RSIP_CANVAS_STATE);
+    preferenceStorage.removeItem(LOCAL_STORAGE_KEYS.RSIP_CANVAS_STATE);
   } catch {
     // ignore errors
   }

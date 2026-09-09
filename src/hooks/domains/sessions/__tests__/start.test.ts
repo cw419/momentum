@@ -1052,12 +1052,12 @@ describe('createStartChainHandler', () => {
     await flushPromises();
 
     expect(toast.error).toHaveBeenCalledWith(
-      'Failed to persist session: database may be read-only or write is denied (check console).',
+      'Task did not start: cloud save failed. Please retry.',
     );
     expect(logger.error).toHaveBeenCalledWith(
       'SESSIONS',
-      'Failed to persist active session',
-      { chainId: chain.id },
+      'Failed to start cloud session',
+      undefined,
       expect.any(Error),
     );
   });

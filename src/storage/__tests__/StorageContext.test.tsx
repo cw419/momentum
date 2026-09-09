@@ -1,240 +1,94 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageProvider } from '../StorageContext';
-import { useStorageMode } from '../useStorageMode';
 import { useStorage } from '../useStorage';
+import { useStorageMode } from '../useStorageMode';
 
-const supabaseConfiguredRef = vi.hoisted(() => ({ value: false }));
-const isTauriRef = vi.hoisted(() => ({ value: false }));
-
-const realTimeSyncServiceMock = vi.hoisted(() => ({
-  setStorage: vi.fn(),
-}));
-
-const recycleBinServiceMock = vi.hoisted(() => ({
-  setStorage: vi.fn(),
-}));
-
-const migrationServiceMock = vi.hoisted(() => ({
-  setStorage: vi.fn(),
-}));
-
-const localAdapterMock = vi.hoisted(() => ({
-  kind: 'local',
-}));
-
-const supabaseAdapterMock = vi.hoisted(() => ({
-  kind: 'supabase',
-}));
-
-const localPreferencesMock = vi.hoisted(() => ({
-  getStorageMode: vi.fn(() => null),
-  setStorageMode: vi.fn(),
-  getStorageModeHintDismissed: vi.fn(() => false),
-  setStorageModeHintDismissed: vi.fn(),
-}));
-
-const toastMock = vi.hoisted(() => ({
-  error: vi.fn(),
-}));
+const configured = vi.hoisted(() => ({ value: true }));
+const cloudStorage = vi.hoisted(() => ({ kind: 'supabase' as const }));
+const realTimeSync = vi.hoisted(() => ({ setStorage: vi.fn() }));
+const recycleBin = vi.hoisted(() => ({ setStorage: vi.fn() }));
+const migration = vi.hoisted(() => ({ setStorage: vi.fn() }));
 
 vi.mock('../../utils/supabaseConfig', () => ({
   get isSupabaseConfigured() {
-    return supabaseConfiguredRef.value;
+    return configured.value;
   },
 }));
-
-vi.mock('../../services/RealTimeSyncService', () => ({
-  realTimeSyncService: realTimeSyncServiceMock,
-}));
-
-vi.mock('../../services/RecycleBinService', () => ({
-  RecycleBinService: recycleBinServiceMock,
-}));
-
-vi.mock('../../services/migration', () => ({
-  migrationCoordinator: migrationServiceMock,
-}));
-
-vi.mock('../localStorageAdapter', () => ({
-  localStorageAdapter: localAdapterMock,
-}));
-
 vi.mock('../../utils/supabaseStorage', () => ({
-  supabaseStorage: supabaseAdapterMock,
+  supabaseStorage: cloudStorage,
 }));
-
-vi.mock('../../utils/localPreferences', () => ({
-  localPreferences: localPreferencesMock,
+vi.mock('../../services/RealTimeSyncService', () => ({
+  realTimeSyncService: realTimeSync,
 }));
-
-vi.mock('../../utils/platform', () => ({
-  get isTauri() {
-    return isTauriRef.value;
-  },
+vi.mock('../../services/RecycleBinService', () => ({
+  RecycleBinService: recycleBin,
 }));
-
-vi.mock('../../utils/toast', () => ({
-  toast: toastMock,
+vi.mock('../../services/migration', () => ({
+  migrationCoordinator: migration,
 }));
-
 vi.mock('../../i18n', () => ({
   useI18n: () => ({ tr: (_zh: string, en: string) => en }),
 }));
 
-function StorageConsumer() {
+function Consumer() {
   const storage = useStorage();
-  return <div data-testid="storage-kind">{storage.kind}</div>;
-}
-
-function StorageModeConsumer() {
-  const { mode, isChoicePending, setMode, dismissFirstLaunchHint } =
-    useStorageMode();
+  const { mode, isChoicePending, setMode } = useStorageMode();
   return (
-    <>
-      <div data-testid="storage-mode">{mode}</div>
-      <div data-testid="choice-pending">{String(isChoicePending)}</div>
-      <button
-        type="button"
-        data-testid="switch-supabase"
-        onClick={() => setMode('supabase')}
-      >
-        supabase
-      </button>
-      <button
-        type="button"
-        data-testid="dismiss-hint"
-        onClick={() => dismissFirstLaunchHint()}
-      >
-        dismiss
-      </button>
-    </>
+    <div>
+      <span data-testid="kind">{storage.kind}</span>
+      <span data-testid="mode">{mode}</span>
+      <span data-testid="choice">{String(isChoicePending)}</span>
+      <button onClick={() => setMode('local')}>local</button>
+    </div>
   );
 }
 
 describe('StorageProvider', () => {
   beforeEach(() => {
-    supabaseConfiguredRef.value = false;
-    isTauriRef.value = false;
-    localPreferencesMock.getStorageMode.mockReturnValue(null);
-    localPreferencesMock.getStorageModeHintDismissed.mockReturnValue(false);
+    configured.value = true;
     vi.clearAllMocks();
   });
 
-  it('provides explicit storage and wires dependent services', () => {
-    const storage = { kind: 'supabase' };
-
+  it('provides an explicit storage instance and wires services', () => {
+    const storage = { kind: 'supabase' as const };
     const { unmount } = render(
-      <StorageProvider storage={storage as any}>
-        <StorageConsumer />
+      <StorageProvider storage={storage as never}>
+        <Consumer />
       </StorageProvider>,
     );
-
-    expect(screen.getByTestId('storage-kind').textContent).toBe('supabase');
-    expect(realTimeSyncServiceMock.setStorage).toHaveBeenCalledWith(storage);
-    expect(recycleBinServiceMock.setStorage).toHaveBeenCalledWith(storage);
-    expect(migrationServiceMock.setStorage).toHaveBeenCalledWith(storage);
-
+    expect(screen.getByTestId('kind')).toHaveTextContent('supabase');
+    expect(realTimeSync.setStorage).toHaveBeenCalledWith(storage);
     unmount();
-
-    expect(realTimeSyncServiceMock.setStorage).toHaveBeenCalledWith(null);
-    expect(recycleBinServiceMock.setStorage).toHaveBeenCalledWith(null);
-    expect(migrationServiceMock.setStorage).toHaveBeenCalledWith(null);
+    expect(realTimeSync.setStorage).toHaveBeenCalledWith(null);
   });
 
-  it('falls back to local storage adapter when no storage is provided', () => {
+  it('loads cloud storage by default and does not allow local mode', async () => {
     render(
       <StorageProvider>
-        <StorageConsumer />
-        <StorageModeConsumer />
+        <Consumer />
       </StorageProvider>,
     );
-
-    expect(screen.getByTestId('storage-kind').textContent).toBe('local');
-    expect(screen.getByTestId('storage-mode').textContent).toBe('local');
-    expect(screen.getByTestId('choice-pending').textContent).toBe('false');
+    await act(async () => vi.dynamicImportSettled());
+    expect(screen.getByTestId('kind')).toHaveTextContent('supabase');
+    expect(screen.getByTestId('mode')).toHaveTextContent('supabase');
+    expect(screen.getByTestId('choice')).toHaveTextContent('false');
+    screen.getByRole('button', { name: 'local' }).click();
+    expect(screen.getByTestId('kind')).toHaveTextContent('supabase');
   });
 
-  it('defaults to local mode on tauri even when Supabase is configured', () => {
-    supabaseConfiguredRef.value = true;
-    isTauriRef.value = true;
-    localPreferencesMock.getStorageMode.mockReturnValue(null);
-    localPreferencesMock.getStorageModeHintDismissed.mockReturnValue(false);
-
+  it('fails closed when cloud configuration is unavailable', () => {
+    configured.value = false;
     render(
       <StorageProvider>
-        <StorageConsumer />
-        <StorageModeConsumer />
+        <div>protected</div>
       </StorageProvider>,
-    );
-
-    expect(screen.getByTestId('storage-kind').textContent).toBe('local');
-    expect(screen.getByTestId('storage-mode').textContent).toBe('local');
-    expect(screen.getByTestId('choice-pending').textContent).toBe('true');
-  });
-
-  it('switches to supabase mode and persists mode choice', async () => {
-    supabaseConfiguredRef.value = true;
-    isTauriRef.value = true;
-
-    render(
-      <StorageProvider>
-        <StorageConsumer />
-        <StorageModeConsumer />
-      </StorageProvider>,
-    );
-
-    fireEvent.click(screen.getByTestId('switch-supabase'));
-    await act(async () => {
-      await vi.dynamicImportSettled();
-    });
-
-    expect(screen.getByTestId('storage-kind').textContent).toBe('supabase');
-
-    expect(screen.getByTestId('storage-mode').textContent).toBe('supabase');
-    expect(localPreferencesMock.setStorageMode).toHaveBeenCalledWith(
-      'supabase',
     );
     expect(
-      localPreferencesMock.setStorageModeHintDismissed,
-    ).toHaveBeenCalledWith(true);
-  }, 15000);
-
-  it('shows toast and keeps local mode when switching to supabase without config', () => {
-    supabaseConfiguredRef.value = false;
-    isTauriRef.value = true;
-
-    render(
-      <StorageProvider>
-        <StorageConsumer />
-        <StorageModeConsumer />
-      </StorageProvider>,
-    );
-
-    fireEvent.click(screen.getByTestId('switch-supabase'));
-
-    expect(screen.getByTestId('storage-kind').textContent).toBe('local');
-    expect(screen.getByTestId('storage-mode').textContent).toBe('local');
-    expect(toastMock.error).toHaveBeenCalledTimes(1);
-    expect(localPreferencesMock.setStorageMode).not.toHaveBeenCalled();
-  });
-
-  it('dismisses first-launch hint and persists local mode', () => {
-    supabaseConfiguredRef.value = true;
-    isTauriRef.value = true;
-
-    render(
-      <StorageProvider>
-        <StorageModeConsumer />
-      </StorageProvider>,
-    );
-
-    fireEvent.click(screen.getByTestId('dismiss-hint'));
-
-    expect(screen.getByTestId('choice-pending').textContent).toBe('false');
-    expect(localPreferencesMock.setStorageMode).toHaveBeenCalledWith('local');
-    expect(
-      localPreferencesMock.setStorageModeHintDismissed,
-    ).toHaveBeenCalledWith(true);
+      screen.getByText(
+        'Cloud configuration is missing. Check this installation.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('protected')).not.toBeInTheDocument();
   });
 });

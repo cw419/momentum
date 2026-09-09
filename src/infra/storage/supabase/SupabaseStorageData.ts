@@ -113,6 +113,47 @@ export abstract class SupabaseStorageData
     sessionsApi.setScheduledSession(this.ctx, session);
   removeScheduledSession: SessionStore['removeScheduledSession'] = (chainId) =>
     sessionsApi.removeScheduledSession(this.ctx, chainId);
+  setSessionPaused: NonNullable<SessionStore['setSessionPaused']> = async (
+    session,
+    paused,
+    resumeAfterSeconds,
+  ) => {
+    if (!session.id) throw new Error('Session identity missing');
+    const { error } = await this.ctx.getClient().rpc('change_focus_pause', {
+      target_session: session.id,
+      paused,
+      resume_after_seconds: resumeAfterSeconds,
+    });
+    if (error) throw new Error(error.message);
+  };
+  finishSession: NonNullable<SessionStore['finishSession']> = async (
+    session,
+    successful,
+    description,
+    notes,
+  ) => {
+    if (!session.id)
+      throw new Error('Session identity missing. Refresh before completing.');
+    const { error } = await this.ctx.getClient().rpc('finish_focus_session', {
+      target_session: session.id,
+      successful,
+      completion_description: description,
+      completion_notes: notes,
+    });
+    if (error) throw new Error(error.message);
+  };
+  scheduleSessionResume: NonNullable<SessionStore['scheduleSessionResume']> =
+    async (session, resumeAt) => {
+      if (!session.id) throw new Error('Session identity missing');
+      const { error } = await this.ctx
+        .getClient()
+        .rpc('schedule_focus_resume', {
+          target_session: session.id,
+          resume_at: resumeAt?.toISOString() ?? null,
+        });
+      if (error) throw new Error(error.message);
+    };
+
   getActiveSession() {
     return this.deduplicatedRequest('getActiveSession', () =>
       sessionsApi.getActiveSession(this.ctx),
@@ -136,18 +177,18 @@ export abstract class SupabaseStorageData
   ) => historyApi.updateCompletionHistory(this.ctx, id, updates);
 
   getTaskTimeStats: TaskTimeStatsStore['getTaskTimeStats'] = () =>
-    taskTimeApi.getTaskTimeStats();
+    taskTimeApi.getTaskTimeStats(this.ctx);
   saveTaskTimeStats: TaskTimeStatsStore['saveTaskTimeStats'] = (stats) =>
-    taskTimeApi.saveTaskTimeStats(stats);
+    taskTimeApi.saveTaskTimeStats(this.ctx, stats);
   getLastCompletionTime: TaskTimeStatsStore['getLastCompletionTime'] = (
     chainId,
-  ) => taskTimeApi.getLastCompletionTime(chainId);
+  ) => taskTimeApi.getLastCompletionTime(this.ctx, chainId);
   updateTaskTimeStats: TaskTimeStatsStore['updateTaskTimeStats'] = (
     chainId,
     actualDuration,
-  ) => taskTimeApi.updateTaskTimeStats(chainId, actualDuration);
+  ) => taskTimeApi.updateTaskTimeStats(this.ctx, chainId, actualDuration);
   getTaskAverageTime: TaskTimeStatsStore['getTaskAverageTime'] = (chainId) =>
-    taskTimeApi.getTaskAverageTime(chainId);
+    taskTimeApi.getTaskAverageTime(this.ctx, chainId);
 
   async migrateCompletionHistoryForTiming(): Promise<void> {
     try {

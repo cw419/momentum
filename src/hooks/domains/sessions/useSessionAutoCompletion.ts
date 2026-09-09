@@ -30,7 +30,7 @@ export function useSessionAutoCompletion({
     if (!session || session.isPaused || isDurationless) return undefined;
 
     const completedAt = getAutoCompletionAt(session);
-    const actualDuration = session.duration + AUTO_COMPLETION_GRACE_MINUTES;
+    const actualDuration = session.duration;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     const schedule = () => {

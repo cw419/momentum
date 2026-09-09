@@ -96,7 +96,7 @@ export class UsageRecordRepository {
       const records = await this.getUsageRecords();
       records.push(newRecord);
 
-      this.persistence.saveUsageRecords(records);
+      await this.persistence.saveUsageRecords(records);
       return newRecord;
     } catch (error) {
       throw new ExceptionRuleException(
@@ -122,7 +122,7 @@ export class UsageRecordRepository {
       }
 
       records[recordIndex] = updatedRecord;
-      this.persistence.saveUsageRecords(records);
+      await this.persistence.saveUsageRecords(records);
     } catch (error) {
       throw new ExceptionRuleException(
         ExceptionRuleError.STORAGE_ERROR,
@@ -141,7 +141,7 @@ export class UsageRecordRepository {
       const filteredRecords = records.filter(
         (record) => record.id !== recordId,
       );
-      this.persistence.saveUsageRecords(filteredRecords);
+      await this.persistence.saveUsageRecords(filteredRecords);
     } catch (error) {
       throw new ExceptionRuleException(
         ExceptionRuleError.STORAGE_ERROR,
@@ -154,7 +154,7 @@ export class UsageRecordRepository {
   /**
    * 保存使用记录列表（用于批量操作）
    */
-  saveUsageRecords(records: RuleUsageRecord[]): void {
-    this.persistence.saveUsageRecords(records);
+  async saveUsageRecords(records: RuleUsageRecord[]): Promise<void> {
+    await this.persistence.saveUsageRecords(records);
   }
 }

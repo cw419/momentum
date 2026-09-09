@@ -46,6 +46,7 @@ function buildBasicPayload(
     is_paused: session.isPaused,
     paused_at: session.pausedAt?.toISOString() ?? null,
     total_paused_time: session.totalPausedTime,
+    auto_resume_at: session.autoResumeAt?.toISOString() ?? null,
     user_id: userId,
   };
 }
@@ -69,7 +70,7 @@ export async function getActiveSession(
   if (!user) return null;
   const client = ctx.getClient();
   const fullSelect =
-    'id, chain_id, daily_plan_item_id, started_at, duration, is_paused, paused_at, total_paused_time, is_forward_timer, forward_elapsed_time';
+    'id, chain_id, daily_plan_item_id, started_at, duration, is_paused, paused_at, auto_resume_at, auto_complete_at, total_paused_time, is_forward_timer, forward_elapsed_time';
   const basicSelect =
     'id, chain_id, started_at, duration, is_paused, paused_at, total_paused_time';
 
@@ -84,7 +85,11 @@ export async function getActiveSession(
       markCapabilitiesAvailable(ctx, TABLE, OPTIONAL_SESSION_CAPABILITIES);
       return mapActiveSessionRow(data[0] as ActiveSessionRow);
     }
-    if (!error || !isMissingOptionalSessionFieldError(error)) return null;
+    if (!error) return null;
+    if (!isMissingOptionalSessionFieldError(error))
+      throw new Error(
+        formatSupabaseError(error, 'Failed to read active session'),
+      );
     markCapabilitiesMissing(ctx, TABLE, OPTIONAL_SESSION_CAPABILITIES);
   }
 
@@ -104,7 +109,7 @@ export async function saveActiveSession(
   session: ActiveSession | null,
 ): Promise<void> {
   const user = await ctx.getCurrentUser();
-  if (!user) return;
+  if (!user) throw new Error('Not authenticated');
   const client = ctx.getClient();
   if (!session) {
     const { error } = await client.from(TABLE).delete().eq('user_id', user.id);

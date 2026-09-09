@@ -1,87 +1,54 @@
 import type { TaskTimeStats } from '../../../types';
-import { localPreferences } from '../../../utils/localPreferences';
+import type { SupabaseStorageContext } from './types';
+import { getCompletionHistory } from './history';
 
-// In-memory cache to reduce localStorage I/O operations
-let statsCache: TaskTimeStats[] | null = null;
-let cacheTimestamp = 0;
-const CACHE_TTL = 5000; // 5 seconds
-
-export async function getTaskTimeStats(): Promise<TaskTimeStats[]> {
-  const now = Date.now();
-
-  // Return cached data if valid
-  if (statsCache !== null && now - cacheTimestamp < CACHE_TTL) {
-    return statsCache;
-  }
-
-  try {
-    const data = localPreferences.getTaskTimeStats();
-    const parsed: TaskTimeStats[] = data ? JSON.parse(data) : [];
-    statsCache = parsed;
-    cacheTimestamp = now;
-    return parsed;
-  } catch {
-    statsCache = [];
-    cacheTimestamp = now;
-    return [];
-  }
-}
-
-export async function saveTaskTimeStats(stats: TaskTimeStats[]): Promise<void> {
-  try {
-    localPreferences.setTaskTimeStats(JSON.stringify(stats));
-    // Update cache to keep it in sync
-    statsCache = stats;
-    cacheTimestamp = Date.now();
-  } catch {
-    // ignore quota errors
-  }
-}
-
-export async function getLastCompletionTime(
-  chainId: string,
-): Promise<number | null> {
-  const stats = await getTaskTimeStats();
-  const chainStats = stats.find((s) => s.chainId === chainId);
-  return chainStats?.lastCompletionTime || null;
-}
-
-export async function updateTaskTimeStats(
-  chainId: string,
-  actualDuration: number,
-): Promise<void> {
-  const stats = await getTaskTimeStats();
-  const existingIndex = stats.findIndex((s) => s.chainId === chainId);
-
-  if (existingIndex >= 0) {
-    const existing = stats[existingIndex];
-    const newTotalTime = existing.totalTime + actualDuration;
-    const newTotalCompletions = existing.totalCompletions + 1;
-
-    stats[existingIndex] = {
-      ...existing,
-      lastCompletionTime: actualDuration,
-      averageCompletionTime: Math.round(newTotalTime / newTotalCompletions),
-      totalCompletions: newTotalCompletions,
-      totalTime: newTotalTime,
-    };
-  } else {
-    stats.push({
-      chainId,
-      lastCompletionTime: actualDuration,
-      averageCompletionTime: actualDuration,
-      totalCompletions: 1,
-      totalTime: actualDuration,
+export async function getTaskTimeStats(
+  ctx: SupabaseStorageContext,
+): Promise<TaskTimeStats[]> {
+  const history = (await getCompletionHistory(ctx)).filter(
+    (record) => record.wasSuccessful,
+  );
+  const stats = new Map<string, TaskTimeStats>();
+  for (const record of history) {
+    const duration = record.actualDuration ?? record.duration;
+    const previous = stats.get(record.chainId);
+    const totalTime = (previous?.totalTime ?? 0) + duration;
+    const totalCompletions = (previous?.totalCompletions ?? 0) + 1;
+    stats.set(record.chainId, {
+      chainId: record.chainId,
+      totalTime,
+      totalCompletions,
+      lastCompletionTime: previous?.lastCompletionTime ?? duration,
+      averageCompletionTime: Math.round(totalTime / totalCompletions),
     });
   }
-
-  await saveTaskTimeStats(stats);
+  return [...stats.values()];
 }
-
-export async function getTaskAverageTime(
+// Statistics are a projection of history, never a second writable data source.
+export async function saveTaskTimeStats(
+  _ctx: SupabaseStorageContext,
+  _stats: TaskTimeStats[],
+): Promise<void> {}
+export async function updateTaskTimeStats(
+  _ctx: SupabaseStorageContext,
+  _chainId: string,
+  _duration: number,
+): Promise<void> {}
+export async function getLastCompletionTime(
+  ctx: SupabaseStorageContext,
   chainId: string,
 ): Promise<number | null> {
-  const stats = await getTaskTimeStats();
-  const chainStats = stats.find((s) => s.chainId === chainId);
-  return chainStats?.averageCompletionTime || null;
+  return (
+    (await getTaskTimeStats(ctx)).find((stats) => stats.chainId === chainId)
+      ?.lastCompletionTime ?? null
+  );
+}
+export async function getTaskAverageTime(
+  ctx: SupabaseStorageContext,
+  chainId: string,
+): Promise<number | null> {
+  return (
+    (await getTaskTimeStats(ctx)).find((stats) => stats.chainId === chainId)
+      ?.averageCompletionTime ?? null
+  );
 }

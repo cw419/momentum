@@ -14,6 +14,8 @@ export interface ActiveSession {
   duration: number;
   isPaused: boolean;
   pausedAt?: Date;
+  autoResumeAt?: Date;
+  autoCompleteAt?: Date;
   totalPausedTime: number;
   // 正向计时相关字段
   isForwardTimer?: boolean; // 是否为正向计时模式

@@ -20,8 +20,8 @@ graph TD
 
     subgraph "Infrastructure Layer"
         StorageInterface[MomentumStorage Interface<br/>src/storage/]
-        LocalAdapter[localStorageAdapter<br/>离线模式]
-        SupabaseImpl[SupabaseStorage<br/>云端模式]
+        LocalAdapter[localStorageAdapter<br/>测试与导入兼容]
+        SupabaseImpl[SupabaseStorage<br/>运行时唯一数据源]
     end
 
     subgraph "Platform Layer"
@@ -82,6 +82,11 @@ UI/AppShell 代码都禁止导入 `src/infra/storage/supabase/`、
 这条边界，测试夹具由测试规则单独治理。
 
 ### 存储抽象
+
+正式的 Web 与 Tauri 客户端都固定连接同一个编译时 Supabase 项目。云端配置缺失或读取
+失败时界面显示错误并允许重试，不切换到本地业务数据。账户偏好也保存在 Supabase，
+并通过 Realtime、窗口重新获得焦点和网络恢复事件刷新；宠物状态是唯一保留在设备本地的
+用户数据。
 
 ```typescript
 // 通过 storage.kind 判断当前模式

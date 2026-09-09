@@ -1,8 +1,9 @@
+import { preferenceStorage } from './preferenceStorage';
 import { LOCAL_STORAGE_KEYS } from './keys';
 
 export function getNotificationsEnabled(): boolean | null {
   try {
-    const stored = localStorage.getItem(
+    const stored = preferenceStorage.getItem(
       LOCAL_STORAGE_KEYS.NOTIFICATIONS_ENABLED,
     );
     if (stored === 'true') return true;
@@ -15,7 +16,7 @@ export function getNotificationsEnabled(): boolean | null {
 
 export function setNotificationsEnabled(enabled: boolean): void {
   try {
-    localStorage.setItem(
+    preferenceStorage.setItem(
       LOCAL_STORAGE_KEYS.NOTIFICATIONS_ENABLED,
       enabled.toString(),
     );

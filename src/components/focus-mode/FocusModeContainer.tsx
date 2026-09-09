@@ -53,6 +53,7 @@ export function FocusMode({
     scheduleAutoResume,
     clearAutoResumeSchedule,
   } = useAutoResume({
+    storage,
     session,
     onResume,
   });

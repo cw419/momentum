@@ -22,6 +22,8 @@ export interface SerializedActiveSession {
   duration: number;
   isPaused: boolean;
   pausedAt?: string | null;
+  autoResumeAt?: string | null;
+  autoCompleteAt?: string | null;
   totalPausedTime: number;
   isForwardTimer?: unknown;
   forwardElapsedTime?: unknown;
@@ -50,6 +52,8 @@ export function decodeActiveSession(
     duration: toNumber(raw.duration, 0),
     isPaused: toBooleanWithDefault(raw.isPaused, false),
     pausedAt: parseDateOrUndefined(raw.pausedAt),
+    autoResumeAt: parseDateOrUndefined(raw.autoResumeAt),
+    autoCompleteAt: parseDateOrUndefined(raw.autoCompleteAt),
     totalPausedTime: toNumber(raw.totalPausedTime, 0),
     isForwardTimer: toBooleanWithDefault(raw.isForwardTimer, false),
     forwardElapsedTime: toNumber(raw.forwardElapsedTime, 0),

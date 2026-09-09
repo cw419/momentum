@@ -6,4 +6,7 @@
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
-export const isSupabaseConfigured = !!(supabaseUrl && supabaseAnonKey);
+export const CLOUD_DATABASE_URL = 'https://gtgnzcjurmtdnzsivgfo.supabase.co';
+export const isSupabaseConfigured = !!(
+  supabaseUrl === CLOUD_DATABASE_URL && supabaseAnonKey
+);

@@ -26,6 +26,7 @@ erDiagram
     auth_users ||--o{ point_transactions : "owns"
     auth_users ||--o{ task_bets : "owns"
     auth_users ||--o{ audit_logs : "owns"
+    auth_users ||--o{ account_preferences : "owns"
 
     chains ||--o{ scheduled_sessions : "schedules"
     chains ||--o{ active_sessions : "runs"
@@ -111,6 +112,8 @@ erDiagram
 | `total_paused_time`    | integer     | NOT NULL, DEFAULT 0       | 总暂停时长（毫秒）     |
 | `is_forward_timer`     | boolean     |                           | 是否正向计时           |
 | `forward_elapsed_time` | integer     |                           | 正向计时已用时间（秒） |
+| `auto_resume_at`       | timestamptz |                           | 服务端自动恢复时刻     |
+| `auto_complete_at`     | timestamptz |                           | 服务端自动完成时刻     |
 
 **索引**：
 
@@ -143,20 +146,21 @@ erDiagram
 
 任务完成/失败的历史记录。
 
-| 字段                 | 类型        | 约束                      | 说明             |
-| -------------------- | ----------- | ------------------------- | ---------------- |
-| `id`                 | uuid        | PK                        | 主键             |
-| `user_id`            | uuid        | FK → auth.users, NOT NULL | 所属用户         |
-| `chain_id`           | uuid        | FK → chains(id), NOT NULL | 关联任务         |
-| `started_at`         | timestamptz |                           | 实际开始时间     |
-| `completed_at`       | timestamptz | NOT NULL, DEFAULT now()   | 完成时间         |
-| `duration`           | integer     | NOT NULL                  | 计划时长（分钟） |
-| `was_successful`     | boolean     | NOT NULL                  | 是否成功         |
-| `reason_for_failure` | text        |                           | 失败原因         |
-| `actual_duration`    | integer     |                           | 实际用时（分钟） |
-| `is_forward_timed`   | boolean     |                           | 是否正向计时     |
-| `description`        | text        |                           | 完成描述         |
-| `notes`              | text        |                           | 备注             |
+| 字段                 | 类型        | 约束                      | 说明                       |
+| -------------------- | ----------- | ------------------------- | -------------------------- |
+| `id`                 | uuid        | PK                        | 主键                       |
+| `user_id`            | uuid        | FK → auth.users, NOT NULL | 所属用户                   |
+| `chain_id`           | uuid        | FK → chains(id), NOT NULL | 关联任务                   |
+| `started_at`         | timestamptz |                           | 实际开始时间               |
+| `completed_at`       | timestamptz | NOT NULL, DEFAULT now()   | 完成时间                   |
+| `duration`           | integer     | NOT NULL                  | 计划时长（分钟）           |
+| `was_successful`     | boolean     | NOT NULL                  | 是否成功                   |
+| `reason_for_failure` | text        |                           | 失败原因                   |
+| `actual_duration`    | integer     |                           | 实际用时（分钟）           |
+| `is_forward_timed`   | boolean     |                           | 是否正向计时               |
+| `description`        | text        |                           | 完成描述                   |
+| `notes`              | text        |                           | 备注                       |
+| `session_id`         | uuid        | UNIQUE（非空）            | 来源活动会话，用于幂等结算 |
 
 **索引**：
 
@@ -164,6 +168,21 @@ erDiagram
 - `idx_completion_history_chain_id` (chain_id)
 - `idx_completion_history_completed_at` (completed_at DESC)
 - `idx_completion_history_user_chain_completed_unique` (user_id, chain_id, completed_at) UNIQUE
+- `completion_history_session_identity` (session_id) UNIQUE WHERE session_id IS NOT NULL
+
+### account_preferences（账户偏好）
+
+桌面端和网页端共享的键值偏好。宠物状态不写入此表，继续保留在设备本地。
+
+| 字段         | 类型        | 约束                    | 说明     |
+| ------------ | ----------- | ----------------------- | -------- |
+| `user_id`    | uuid        | PK, FK → auth.users     | 所属用户 |
+| `key`        | text        | PK                      | 偏好键   |
+| `value`      | text        |                         | 序列化值 |
+| `updated_at` | timestamptz | NOT NULL, DEFAULT now() | 更新时间 |
+
+`write_account_preference` 使用旧值比较后写入，避免不同客户端静默覆盖。会话由
+`finish_focus_session`、`change_focus_pause` 与私有的每分钟 cron 事务结算。
 
 ---
 

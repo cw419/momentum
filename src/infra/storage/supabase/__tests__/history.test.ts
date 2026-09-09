@@ -52,16 +52,14 @@ describe('history.ts', () => {
       expect(result).toEqual([]);
     });
 
-    it('should return empty array on error', async () => {
+    it('should surface database errors', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('UNKNOWN', 'Database error'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getCompletionHistory(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getCompletionHistory(ctx)).rejects.toThrow('Database error');
     });
 
     it('should return empty array when data is null', async () => {

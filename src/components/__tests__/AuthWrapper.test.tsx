@@ -95,7 +95,7 @@ describe('AuthWrapper', () => {
     storageModeMock.setMode.mockReset();
   });
 
-  it('passes local mode switch entry in tauri intro view', async () => {
+  it('does not offer a local data mode in the tauri intro view', async () => {
     isTauriRef.value = true;
     renderWrapper({
       kind: 'supabase',
@@ -105,13 +105,13 @@ describe('AuthWrapper', () => {
         .mockResolvedValue(ok({ user: null, isAuthenticated: false })),
     });
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'intro-use-local' }),
-    );
-    expect(storageModeMock.setMode).toHaveBeenCalledWith('local');
+    expect(await screen.findByTestId('intro-screen')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'intro-use-local' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('passes local mode switch entry in tauri auth view', async () => {
+  it('does not offer a local data mode in the tauri auth view', async () => {
     isTauriRef.value = true;
     renderWrapper({
       kind: 'supabase',
@@ -124,10 +124,10 @@ describe('AuthWrapper', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'intro-sign-in' }),
     );
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'auth-use-local' }),
-    );
-    expect(storageModeMock.setMode).toHaveBeenCalledWith('local');
+    expect(await screen.findByTestId('auth-form')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'auth-use-local' }),
+    ).not.toBeInTheDocument();
   });
 
   it('renders children directly when storage is local', () => {

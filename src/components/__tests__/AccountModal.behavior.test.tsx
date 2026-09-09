@@ -356,31 +356,27 @@ describe('AccountModal behavior', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('shows tauri storage section and handles mode switches', async () => {
-    const user = userEvent.setup();
+  it('shows that account data uses cloud sync in tauri', () => {
     isTauriRef.value = true;
     storageModeMock.mode = 'supabase';
 
     renderAccountModal(createSupabaseStorage());
 
-    await user.click(await screen.findByRole('radio', { name: 'Local mode' }));
-    await user.click(screen.getByRole('radio', { name: 'Cloud mode' }));
-
-    expect(storageModeMock.setMode).toHaveBeenCalledWith('local');
-    expect(storageModeMock.setMode).toHaveBeenCalledWith('supabase');
+    expect(screen.getByText('Cloud sync')).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Desktop and web use the same cloud account. Your pet stays on this device.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(2);
   });
 
-  it('disables cloud mode option when supabase is unavailable in tauri', () => {
+  it('does not expose a local fallback when cloud configuration is unavailable', () => {
     isTauriRef.value = true;
     storageModeMock.canUseSupabase = false;
 
     renderAccountModal(createLocalStorage());
 
-    expect(screen.getByRole('radio', { name: 'Cloud mode' })).toBeDisabled();
-    expect(
-      screen.getByText(
-        'Supabase is not configured, so only local mode is available.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.queryAllByRole('radio')).toHaveLength(2);
   });
 });

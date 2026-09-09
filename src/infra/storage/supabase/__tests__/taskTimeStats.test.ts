@@ -1,125 +1,72 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TaskTimeStats } from '../../../../types';
+import type { CompletionHistory } from '../../../../types';
+import type { SupabaseStorageContext } from '../types';
 
-const localPreferencesMock = vi.hoisted(() => ({
-  getTaskTimeStats: vi.fn<() => string | null>(),
-  setTaskTimeStats: vi.fn<(value: string) => void>(),
-}));
+const history = vi.hoisted(() => ({ getCompletionHistory: vi.fn() }));
+vi.mock('../history', () => history);
 
-async function loadModule() {
-  vi.resetModules();
-  vi.doMock('../../../../utils/localPreferences', () => ({
-    localPreferences: localPreferencesMock,
-  }));
+import {
+  getLastCompletionTime,
+  getTaskAverageTime,
+  getTaskTimeStats,
+  saveTaskTimeStats,
+  updateTaskTimeStats,
+} from '../taskTimeStats';
 
-  return import('../taskTimeStats');
-}
+const ctx = {} as SupabaseStorageContext;
 
-function statsItem(overrides: Partial<TaskTimeStats> = {}): TaskTimeStats {
+function completion(
+  chainId: string,
+  actualDuration: number,
+  completedAt: string,
+  wasSuccessful = true,
+): CompletionHistory {
   return {
-    chainId: overrides.chainId ?? 'chain-1',
-    lastCompletionTime: overrides.lastCompletionTime ?? 120,
-    averageCompletionTime: overrides.averageCompletionTime ?? 120,
-    totalCompletions: overrides.totalCompletions ?? 1,
-    totalTime: overrides.totalTime ?? 120,
+    chainId,
+    duration: 30,
+    actualDuration,
+    wasSuccessful,
+    completedAt: new Date(completedAt),
   };
 }
 
 describe('supabase/taskTimeStats', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    localPreferencesMock.getTaskTimeStats.mockReturnValue(null);
-  });
+  beforeEach(() => vi.clearAllMocks());
 
-  it('reads from storage once within cache TTL', async () => {
-    const values = [JSON.stringify([statsItem()])];
-    localPreferencesMock.getTaskTimeStats.mockImplementation(
-      () => values[0] ?? null,
-    );
-
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000);
-    const { getTaskTimeStats } = await loadModule();
-
-    const first = await getTaskTimeStats();
-    nowSpy.mockReturnValue(1_004);
-    const second = await getTaskTimeStats();
-
-    expect(first).toEqual([statsItem()]);
-    expect(second).toEqual([statsItem()]);
-    expect(localPreferencesMock.getTaskTimeStats).toHaveBeenCalledTimes(1);
-
-    nowSpy.mockRestore();
-  });
-
-  it('refreshes cache after TTL and handles parse errors safely', async () => {
-    localPreferencesMock.getTaskTimeStats
-      .mockReturnValueOnce(JSON.stringify([statsItem({ chainId: 'first' })]))
-      .mockReturnValueOnce('not-json');
-
-    const nowSpy = vi.spyOn(Date, 'now');
-    nowSpy.mockReturnValue(1_000);
-
-    const { getTaskTimeStats } = await loadModule();
-    const first = await getTaskTimeStats();
-
-    nowSpy.mockReturnValue(7_000);
-    const second = await getTaskTimeStats();
-
-    expect(first[0]?.chainId).toBe('first');
-    expect(second).toEqual([]);
-    expect(localPreferencesMock.getTaskTimeStats).toHaveBeenCalledTimes(2);
-
-    nowSpy.mockRestore();
-  });
-
-  it('saves stats, updates existing chains and inserts new chains', async () => {
-    localPreferencesMock.getTaskTimeStats.mockReturnValue(
-      JSON.stringify([statsItem()]),
-    );
-
-    const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_000);
-    const {
-      saveTaskTimeStats,
-      updateTaskTimeStats,
-      getLastCompletionTime,
-      getTaskAverageTime,
-    } = await loadModule();
-
-    await saveTaskTimeStats([
-      statsItem({
-        chainId: 'save-1',
-        totalCompletions: 3,
-        totalTime: 360,
-        averageCompletionTime: 120,
-      }),
+  it('derives statistics from cloud completion history', async () => {
+    history.getCompletionHistory.mockResolvedValue([
+      completion('chain-1', 20, '2026-09-08T12:00:00Z'),
+      completion('chain-1', 40, '2026-09-08T11:00:00Z'),
+      completion('chain-1', 80, '2026-09-08T10:00:00Z', false),
+      completion('chain-2', 15, '2026-09-08T09:00:00Z'),
     ]);
-    expect(localPreferencesMock.setTaskTimeStats).toHaveBeenCalledTimes(1);
 
-    await updateTaskTimeStats('save-1', 180);
-    const savedExisting = JSON.parse(
-      localPreferencesMock.setTaskTimeStats.mock.calls.at(-1)?.[0] ?? '[]',
-    ) as TaskTimeStats[];
-    expect(savedExisting[0]).toMatchObject({
-      chainId: 'save-1',
-      lastCompletionTime: 180,
-      totalCompletions: 4,
-      totalTime: 540,
-      averageCompletionTime: 135,
-    });
+    expect(await getTaskTimeStats(ctx)).toEqual([
+      {
+        chainId: 'chain-1',
+        totalTime: 60,
+        totalCompletions: 2,
+        lastCompletionTime: 20,
+        averageCompletionTime: 30,
+      },
+      {
+        chainId: 'chain-2',
+        totalTime: 15,
+        totalCompletions: 1,
+        lastCompletionTime: 15,
+        averageCompletionTime: 15,
+      },
+    ]);
+    expect(await getLastCompletionTime(ctx, 'chain-1')).toBe(20);
+    expect(await getTaskAverageTime(ctx, 'chain-1')).toBe(30);
+    expect(await getTaskAverageTime(ctx, 'missing')).toBeNull();
+  });
 
-    await updateTaskTimeStats('chain-1', 90);
-    const savedNew = JSON.parse(
-      localPreferencesMock.setTaskTimeStats.mock.calls.at(-1)?.[0] ?? '[]',
-    ) as TaskTimeStats[];
-    expect(savedNew.find((item) => item.chainId === 'chain-1')).toMatchObject({
-      averageCompletionTime: 90,
-      totalCompletions: 1,
-    });
-
-    expect(await getLastCompletionTime('save-1')).toBe(180);
-    expect(await getTaskAverageTime('save-1')).toBe(135);
-    expect(await getTaskAverageTime('missing')).toBeNull();
-
-    nowSpy.mockRestore();
+  it('does not create a second writable statistics data source', async () => {
+    await expect(saveTaskTimeStats(ctx, [])).resolves.toBeUndefined();
+    await expect(
+      updateTaskTimeStats(ctx, 'chain-1', 30),
+    ).resolves.toBeUndefined();
+    expect(history.getCompletionHistory).not.toHaveBeenCalled();
   });
 });
