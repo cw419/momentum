@@ -141,7 +141,7 @@ export function useGroupDomain({
       }
 
       logger.debug('APP_SHELL', '准备保存导入后的数据到存储');
-      await safelySaveChains(updatedChains);
+      await safelySaveChains(updatedChains, readState().chains);
       queryOptimizer.onDataChange('chains');
       logger.info('APP_SHELL', '导入数据保存成功，更新UI状态');
 
@@ -178,7 +178,7 @@ export function useGroupDomain({
       });
 
       logger.debug('APP_SHELL', '准备保存重复次数更新到存储');
-      await safelySaveChains(updatedChains);
+      await safelySaveChains(updatedChains, readState().chains);
       queryOptimizer.onDataChange('chains');
       logger.info('APP_SHELL', '重复次数更新保存成功，更新UI状态');
 
@@ -226,7 +226,7 @@ export function useGroupDomain({
       return ch;
     });
 
-    await safelySaveChains(updated);
+    await safelySaveChains(updated, readState().chains);
     queryOptimizer.onDataChange('chains');
     setState((prev) => ({
       ...prev,

@@ -31,10 +31,16 @@ export function useDailyPlanDomain({
   const readState = resolveAppStateReader({ state, getState });
 
   async function persist(plans: AppState['dailyPlans']) {
+    const before = readState().dailyPlans;
     setState((previous) => ({ ...previous, dailyPlans: plans }));
     try {
       await storage.saveDailyPlans(plans);
     } catch (error) {
+      setState((current) =>
+        current.dailyPlans === plans
+          ? { ...current, dailyPlans: before }
+          : current,
+      );
       logger.error(
         'DAILY_PLAN',
         '保存今日计划失败',
@@ -42,7 +48,7 @@ export function useDailyPlanDomain({
         normalizeUnknownError(error),
       );
       toast.error(
-        '今日计划已暂时保留在本页，但未能同步。请确认已应用 daily_plans 数据库迁移后重试。',
+        '今日计划保存失败，请检查网络后重试 / Could not save today’s plan. Check your connection and retry.',
       );
     }
   }

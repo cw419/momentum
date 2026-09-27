@@ -7,7 +7,6 @@ import {
   deleteChainWithSync,
   permanentlyDeleteChainsWithSync,
   restoreChainsWithSync,
-  saveChainsWithSync,
 } from './realTimeSyncOperations';
 
 type RealTimeSyncDataType = 'chains' | 'sessions' | 'history';
@@ -169,26 +168,6 @@ class RealTimeSyncService {
   }
 
   /**
-   * Clear storage-level caches without touching broader UI state.
-   */
-  async clearAllCaches(storage?: MomentumStorage): Promise<void> {
-    if (storage) {
-      try {
-        storage.clearCache();
-      } catch (error) {
-        logger.warn(
-          'REALTIME_SYNC',
-          'Failed to clear storage cache',
-          undefined,
-          toError(error),
-        );
-      }
-    }
-
-    this.lastSyncTimestamp = Date.now();
-  }
-
-  /**
    * Get sync statistics
    */
   getStats() {
@@ -239,18 +218,6 @@ class RealTimeSyncService {
       chainIds,
       (operation, chains) =>
         this.syncAfterOperation('chains', operation, chains),
-    );
-  }
-
-  /**
-   * Enhanced save operation with real-time sync
-   */
-  async saveWithSync(
-    storage: MomentumStorage,
-    chains: Chain[],
-  ): Promise<Chain[]> {
-    return saveChainsWithSync(storage, chains, (operation, freshChains) =>
-      this.syncAfterOperation('chains', operation, freshChains),
     );
   }
 }

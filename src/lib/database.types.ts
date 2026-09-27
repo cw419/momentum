@@ -718,6 +718,27 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
+      finish_focus_session_with_result: {
+        Args: {
+          target_session: string;
+          successful: boolean;
+          completion_description?: string;
+          completion_notes?: string;
+        };
+        Returns: Json;
+      };
+      create_rsip_nodes_with_meta: {
+        Args: { p_intent_key: string; p_nodes: Json; p_meta: Json };
+        Returns: Json;
+      };
+      archive_rsip_nodes_and_remove: {
+        Args: { p_intent_key: string; p_node_ids: string[] };
+        Returns: Json;
+      };
+      apply_chain_changes: {
+        Args: { changes: Json };
+        Returns: undefined;
+      };
       change_focus_pause: {
         Args: {
           target_session: string;

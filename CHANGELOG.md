@@ -32,6 +32,19 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Task edits now update only changed fields, preserving another device's new
+  tasks and completion counters; conflicting edits fail atomically.
+- History imports preserve existing records and can be retried without duplication.
+- Failed cloud reads no longer appear as empty data, and failed recycle-bin
+  operations never fall back to permanent deletion.
+- Cloud task completion again triggers its acknowledged client notifications,
+  pet rewards, and task lifecycle links without repeating effects on RPC replay.
+- RSIP creation and violation archival now use the existing atomic database commands.
+- Rule selection includes active global rules, no longer creates defaults on reads,
+  checks duplicate names against current rules, and only confirms pauses after the session update succeeds.
+- Cloud refresh loads affected data slices and shares one Realtime connection.
+  Task grids support natural card heights; refreshed timers do not repeat alerts.
+
 - Desktop and web now require the same configured Supabase project and no
   longer fall back to separate local business data when cloud loading fails.
 - Starting, pausing, resuming, and finishing a session now use cloud-authoritative

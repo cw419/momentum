@@ -183,7 +183,10 @@ describe('useImportExportDomain', () => {
       });
     });
 
-    expect(safelySaveChains).toHaveBeenCalledWith([existing, imported]);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      [existing, imported],
+      expect.any(Array),
+    );
     expect(storage.saveCompletionHistory).toHaveBeenCalledWith(history);
     expect(storage.saveRSIPNodes).toHaveBeenCalledWith(rsipNodes);
     expect(storage.saveRSIPMeta).toHaveBeenCalledWith({
@@ -331,10 +334,7 @@ describe('useImportExportDomain', () => {
       });
     });
 
-    expect(storage.saveCompletionHistory).toHaveBeenCalledWith([
-      ...existingHistory,
-      ...importedHistory,
-    ]);
+    expect(storage.saveCompletionHistory).toHaveBeenCalledWith(importedHistory);
     expect(storage.saveRSIPNodes).toHaveBeenCalledWith([
       ...existingNodes,
       ...importedNodes,
@@ -393,7 +393,10 @@ describe('useImportExportDomain', () => {
       await result.current.handleImportChains([imported]);
     });
 
-    expect(safelySaveChains).toHaveBeenCalledWith([existing, imported]);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      [existing, imported],
+      expect.any(Array),
+    );
     expect(storage.saveCompletionHistory).not.toHaveBeenCalled();
     expect(storage.saveRSIPNodes).not.toHaveBeenCalled();
     expect(storage.saveRSIPMeta).not.toHaveBeenCalled();

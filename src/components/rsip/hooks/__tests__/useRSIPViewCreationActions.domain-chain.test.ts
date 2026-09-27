@@ -31,9 +31,9 @@ describe('RSIP creation atomic domain chain', () => {
     const now = new Date('2026-07-16T08:00:00.000Z');
     vi.useFakeTimers();
     vi.setSystemTime(now);
-    vi.spyOn(crypto, 'randomUUID').mockReturnValue(
-      '00000000-0000-4000-8000-000000000001',
-    );
+    vi.spyOn(crypto, 'randomUUID')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000001')
+      .mockReturnValueOnce('00000000-0000-4000-8000-000000000002');
     const originalNodes: AppState['rsipNodes'] = [];
     const originalMeta: AppState['rsipMeta'] = {
       allowMultiplePerDay: false,
@@ -46,7 +46,15 @@ describe('RSIP creation atomic domain chain', () => {
       .fn()
       .mockRejectedValueOnce(failure)
       .mockResolvedValueOnce(undefined);
-    const storage = createLocalStorageMock({ createRSIPNodesWithMeta });
+    const storage = createLocalStorageMock({
+      createRSIPNodesWithMeta,
+      getRSIPNodes: vi.fn(
+        async () => createRSIPNodesWithMeta.mock.calls.at(-1)?.[0] ?? [],
+      ),
+      getRSIPMeta: vi.fn(
+        async () => createRSIPNodesWithMeta.mock.calls.at(-1)?.[1] ?? {},
+      ),
+    });
     const domain = useRsipDomain({
       setState: stateRef.setState,
       storage,
@@ -81,6 +89,7 @@ describe('RSIP creation atomic domain chain', () => {
     expect(storage.saveRSIPMeta).not.toHaveBeenCalled();
 
     await act(async () => {
+      vi.setSystemTime(new Date(now.getTime() + 1000));
       await result.current.handleAddSingle();
     });
 

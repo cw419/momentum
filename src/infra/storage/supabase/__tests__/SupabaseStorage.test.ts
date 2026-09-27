@@ -99,10 +99,6 @@ const checkinApiMocks = vi.hoisted(() => ({
   getUserCheckinStats: vi.fn(),
 }));
 
-const migrationMocks = vi.hoisted(() => ({
-  migrateCompletionHistoryForTiming: vi.fn(),
-}));
-
 const storageUtilsMocks = vi.hoisted(() => ({
   storage: {
     getPetState: vi.fn(),
@@ -122,10 +118,6 @@ vi.mock('../auth', () => authApiMocks);
 vi.mock('../userSettings', () => userSettingsApiMocks);
 vi.mock('../betting', () => bettingApiMocks);
 vi.mock('../checkin', () => checkinApiMocks);
-vi.mock(
-  '../../../../utils/completionHistoryTimingMigration',
-  () => migrationMocks,
-);
 vi.mock('../../../../utils/storage', () => storageUtilsMocks);
 
 import { SupabaseStorage } from '../SupabaseStorage';
@@ -143,6 +135,7 @@ function deferred<T>() {
 describe('supabase/SupabaseStorage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    supabaseLibMocks.getCurrentUser.mockResolvedValue({ id: 'test-user' });
 
     chainsApiMocks.getChains.mockResolvedValue([]);
     chainsApiMocks.getActiveChains.mockResolvedValue([]);
@@ -241,10 +234,6 @@ describe('supabase/SupabaseStorage', () => {
       value: {},
     });
 
-    migrationMocks.migrateCompletionHistoryForTiming.mockReturnValue({
-      updatedHistory: [],
-      hasChanges: false,
-    });
     storageUtilsMocks.storage.getPetState.mockResolvedValue(null);
     storageUtilsMocks.storage.savePetState.mockResolvedValue(undefined);
   });
@@ -257,7 +246,9 @@ describe('supabase/SupabaseStorage', () => {
     const p1 = storage.getChains();
     const p2 = storage.getChains();
 
-    expect(chainsApiMocks.getChains).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(chainsApiMocks.getChains).toHaveBeenCalledTimes(1),
+    );
 
     wait.resolve([{ id: 'chain-1' }]);
     await expect(Promise.all([p1, p2])).resolves.toEqual([
@@ -281,6 +272,26 @@ describe('supabase/SupabaseStorage', () => {
     expect(chainsApiMocks.getChains).toHaveBeenCalledTimes(2);
   });
 
+  it('never shares an in-flight read across authenticated accounts', async () => {
+    const storage = new SupabaseStorage();
+    const firstRead = deferred<unknown[]>();
+    supabaseLibMocks.getCurrentUser.mockResolvedValueOnce({ id: 'first' });
+    chainsApiMocks.getChains.mockReturnValueOnce(firstRead.promise);
+    const first = storage.getChains();
+    await vi.waitFor(() =>
+      expect(chainsApiMocks.getChains).toHaveBeenCalledTimes(1),
+    );
+    supabaseLibMocks.getCurrentUser.mockResolvedValueOnce({ id: 'second' });
+    chainsApiMocks.getChains.mockResolvedValueOnce([
+      { id: 'second-account-chain' },
+    ]);
+    await expect(storage.getChains()).resolves.toEqual([
+      { id: 'second-account-chain' },
+    ]);
+    firstRead.resolve([{ id: 'first-account-chain' }]);
+    await expect(first).resolves.toEqual([{ id: 'first-account-chain' }]);
+  });
+
   it('deduplicates read requests but does not deduplicate writes', async () => {
     const storage = new SupabaseStorage();
     const wait = deferred<unknown[]>();
@@ -289,7 +300,9 @@ describe('supabase/SupabaseStorage', () => {
     const h1 = storage.getCompletionHistory();
     const h2 = storage.getCompletionHistory();
 
-    expect(historyApiMocks.getCompletionHistory).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() =>
+      expect(historyApiMocks.getCompletionHistory).toHaveBeenCalledTimes(1),
+    );
     wait.resolve([{ id: 'history-1' }]);
     await Promise.all([h1, h2]);
 
@@ -339,42 +352,5 @@ describe('supabase/SupabaseStorage', () => {
       2,
       30,
     );
-  });
-
-  it('migrateCompletionHistoryForTiming saves migrated history only when changes exist', async () => {
-    const storage = new SupabaseStorage();
-
-    historyApiMocks.getCompletionHistory.mockResolvedValue([{ id: 'h1' }]);
-    chainsApiMocks.getChains.mockResolvedValue([{ id: 'c1' }]);
-    migrationMocks.migrateCompletionHistoryForTiming.mockReturnValue({
-      updatedHistory: [{ id: 'h2' }],
-      hasChanges: true,
-    });
-
-    await storage.migrateCompletionHistoryForTiming();
-    expect(historyApiMocks.saveCompletionHistory).toHaveBeenCalledWith(
-      expect.any(Object),
-      [{ id: 'h2' }],
-    );
-
-    historyApiMocks.saveCompletionHistory.mockClear();
-    migrationMocks.migrateCompletionHistoryForTiming.mockReturnValue({
-      updatedHistory: [{ id: 'h3' }],
-      hasChanges: false,
-    });
-
-    await storage.migrateCompletionHistoryForTiming();
-    expect(historyApiMocks.saveCompletionHistory).not.toHaveBeenCalled();
-  });
-
-  it('swallows migration errors to avoid breaking callers', async () => {
-    const storage = new SupabaseStorage();
-    historyApiMocks.getCompletionHistory.mockRejectedValueOnce(
-      new Error('read failed'),
-    );
-
-    await expect(
-      storage.migrateCompletionHistoryForTiming(),
-    ).resolves.toBeUndefined();
   });
 });

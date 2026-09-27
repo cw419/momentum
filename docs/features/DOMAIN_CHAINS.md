@@ -145,7 +145,7 @@ sequenceDiagram
     User->>ChainEditor: 点击保存
     ChainEditor->>useChainsDomain: handleSaveChain(draft)
     useChainsDomain->>useChainsDomain: 生成 ID 和时间戳
-    useChainsDomain->>Storage: saveChains()
+    useChainsDomain->>Storage: applyChainChanges(previous, next)
     Storage-->>Dashboard: 返回仪表板
 ```
 
@@ -167,7 +167,7 @@ sequenceDiagram
     User->>ChainEditor: 点击保存
     ChainEditor->>useChainsDomain: handleSaveChain(draft)
     useChainsDomain->>useChainsDomain: 处理类型转换
-    useChainsDomain->>Storage: saveChains()
+    useChainsDomain->>Storage: applyChainChanges(previous, next)
     Storage-->>Dashboard: 返回仪表板
 ```
 
@@ -192,7 +192,7 @@ sequenceDiagram
 ```typescript
 type SafelySaveChains = (
   updatedActiveChains: Chain[],
-  retryCount?: number,
+  previousChains: Chain[],
 ) => Promise<void>;
 ```
 
@@ -341,38 +341,25 @@ const handleCreateChain = (parentId?: unknown) => {
 
 ## 安全保存
 
-### 重试机制
+普通编辑通过 `applyChainChanges(previous, next)` 提交意图：新增链条携带完整记录，已有
+链条只携带发生变化的字段及这些字段编辑前的值。`apply_chain_changes` 在一个数据库
+事务内写入整批变更；未提交的链条和未改变的字段保持原值。
 
-```typescript
-const safelySaveChains = async (chains: Chain[], retryCount = 0) => {
-  try {
-    await storage.saveChains(chains);
-    queryOptimizer.onDataChange('chains');
-  } catch (error) {
-    if (retryCount < 3) {
-      // 等待后重试
-      await new Promise((resolve) =>
-        setTimeout(resolve, 1000 * (retryCount + 1)),
-      );
-      return safelySaveChains(chains, retryCount + 1);
-    }
-    throw error;
-  }
-};
-```
+服务端锁住当前用户的写入并校验字段基线。修改名称不会重置另一设备更新的完成次数；
+同一字段已被另一设备改动时返回冲突，整批回滚。已删除的链条不能通过普通编辑复活。
+运行中会话的计时参数与所属任务组也在事务内保护。新建父子节点作为一批插入，支持
+子节点排在父节点之前的导入顺序。
 
-### 冲突检测
+`useSafeSaveChains` 只转交这一个命令，不再读取全部链条、拼接回收箱、叠加重试或通过
+第二个同步服务再次读取数据。删除、恢复和永久删除分别使用显式接口；软删除失败不会
+降级成永久删除。读失败直接抛出，不能伪装成空列表触发会话清理。
 
-保存前获取最新数据，避免覆盖其他设备的更改：
+底层 `saveChains` / `upsertChain` 保留批量合并语义供维护和兼容入口使用，不会删除列表外
+的记录；普通编辑必须使用字段变更接口。云端写入要求数据库具备当前字段与 RPC，缺失
+迁移时明确失败，不会丢弃新字段后报告保存成功。
 
-```typescript
-const allExistingChains = await storage.getChains();
-const activeChains = allExistingChains.filter((c) => c.deletedAt == null);
-const deletedChains = allExistingChains.filter((c) => c.deletedAt != null);
-
-// 合并保存
-await storage.saveChains([...updatedActiveChains, ...deletedChains]);
-```
+任务卡片使用自然高度的响应式网格，以链条 ID 为稳定 key，并通过 CSS `content-visibility`
+跳过屏幕外的布局与绘制。不再以 280px 固定行高截取卡片或建立第二个滚动区域。
 
 ---
 

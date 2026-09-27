@@ -1,7 +1,6 @@
 import { SupabaseStorage } from '../supabaseStorage';
 import { MigrationHelper } from '../migrationHelper';
 import { schemaChecker } from '../schemaChecker';
-import { Chain } from '../../types';
 import { supabase } from '../../lib/supabase';
 
 // Mock Supabase for testing
@@ -33,146 +32,6 @@ describe('Schema Compatibility Tests', () => {
     mockSupabase.from.mockReset();
     mockSupabase.rpc.mockReset();
     schemaChecker.clearSchemaCache();
-  });
-
-  describe('Complete Schema Compatibility', () => {
-    it('should work with complete schema (all columns present)', async () => {
-      // Existing chains query
-      mockSupabase.from
-        .mockReturnValueOnce({
-          select: () => ({
-            eq: () => ({
-              data: [],
-              error: null,
-            }),
-          }),
-        })
-        // Upsert succeeds on first attempt
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: [{ id: 'chain1' }],
-              error: null,
-            }),
-          }),
-        });
-
-      const chains: Chain[] = [
-        {
-          id: 'chain1',
-          name: 'Test Chain',
-          parentId: undefined,
-          type: 'unit',
-          sortOrder: 1,
-          trigger: 'Test',
-          duration: 30,
-          description: 'Test',
-          currentStreak: 0,
-          auxiliaryStreak: 0,
-          totalCompletions: 0,
-          totalFailures: 0,
-          auxiliaryFailures: 0,
-          exceptions: [],
-          auxiliaryExceptions: [],
-          auxiliarySignal: 'Signal',
-          auxiliaryDuration: 15,
-          auxiliaryCompletionTrigger: 'Complete',
-          isDurationless: false,
-          timeLimitHours: 24,
-          timeLimitExceptions: [],
-          groupStartedAt: new Date(),
-          groupExpiresAt: new Date(),
-          createdAt: new Date(),
-        },
-      ];
-
-      await expect(storage.saveChains(chains)).resolves.not.toThrow();
-    });
-
-    it('should work with legacy schema (missing new columns)', async () => {
-      // Existing chains query
-      mockSupabase.from
-        .mockReturnValueOnce({
-          select: () => ({
-            eq: () => ({
-              data: [],
-              error: null,
-            }),
-          }),
-        })
-        // First upsert attempt fails (missing column)
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: null,
-              error: {
-                code: 'PGRST204',
-                message: "Could not find the 'group_expires_at' column",
-              },
-            }),
-          }),
-        })
-        // Fallback upsert succeeds
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: [{ id: 'chain1' }],
-              error: null,
-            }),
-          }),
-        });
-
-      const chains: Chain[] = [
-        {
-          id: 'chain1',
-          name: 'Test Chain',
-          parentId: undefined,
-          type: 'unit',
-          sortOrder: 1,
-          trigger: 'Test',
-          duration: 30,
-          description: 'Test',
-          currentStreak: 0,
-          auxiliaryStreak: 0,
-          totalCompletions: 0,
-          totalFailures: 0,
-          auxiliaryFailures: 0,
-          exceptions: [],
-          auxiliaryExceptions: [],
-          auxiliarySignal: 'Signal',
-          auxiliaryDuration: 15,
-          auxiliaryCompletionTrigger: 'Complete',
-          isDurationless: false,
-          createdAt: new Date(),
-        },
-      ];
-
-      await expect(storage.saveChains(chains)).resolves.not.toThrow();
-    });
-  });
-
-  describe('Schema Detection', () => {
-    it('should skip schema verification and return conservative result', async () => {
-      const result = await storage.verifySchemaColumns('chains', [
-        'is_durationless',
-      ]);
-
-      expect(result.hasAllColumns).toBe(true);
-      expect(result.missingColumns).toEqual([]);
-      expect(result.error).toContain('Schema verification');
-      expect(mockSupabase.from).not.toHaveBeenCalled();
-    });
-
-    it('should cache schema verification results within session', async () => {
-      const result1 = await storage.verifySchemaColumns('chains', [
-        'is_durationless',
-      ]);
-      const result2 = await storage.verifySchemaColumns('chains', [
-        'is_durationless',
-      ]);
-
-      expect(result2).toEqual(result1);
-    });
   });
 
   describe('Migration Status Detection', () => {
@@ -218,7 +77,7 @@ describe('Schema Compatibility Tests', () => {
   });
 
   describe('Error Handling', () => {
-    it('should handle network errors with retry logic', async () => {
+    it('should surface network errors without cascading retries', async () => {
       let attemptCount = 0;
       mockSupabase.from.mockImplementation(() => ({
         select: () => ({
@@ -237,9 +96,8 @@ describe('Schema Compatibility Tests', () => {
         }),
       }));
 
-      const result = await storage.getChains();
-      expect(result).toEqual([]);
-      expect(attemptCount).toBeGreaterThanOrEqual(3);
+      await expect(storage.getChains()).rejects.toThrow('Network error');
+      expect(attemptCount).toBe(1);
     });
 
     it('should handle malformed data gracefully', async () => {

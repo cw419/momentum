@@ -36,12 +36,13 @@ export function useFocusTimers({
   const hasPlayedSoundRef = useRef(false);
   const hasTriggeredTimeUpRef = useRef(false);
 
+  const sessionKey = `${session.id ?? session.chainId}:${session.startedAt.getTime()}`;
   useEffect(() => {
     hasShownWarningRef.current = false;
     hasPlayedSoundRef.current = false;
     hasTriggeredTimeUpRef.current = false;
     setHasTimeExpired(false);
-  }, [session.startedAt, session.chainId]);
+  }, [sessionKey]);
 
   useEffect(() => {
     if (!isDurationless) return;

@@ -50,14 +50,12 @@ export async function replaceUserScopedRows(
     .delete()
     .eq('user_id', user.id);
   if (deleteError) {
-    if (isSchemaMissing(deleteError)) return;
     throw new Error(`Failed to clear ${table}: ${deleteError.message}`);
   }
   if (rows.length === 0) return;
 
   const { error: insertError } = await client.from(table).insert(rows);
   if (insertError) {
-    if (isSchemaMissing(insertError)) return;
     throw new Error(`Failed to save ${table}: ${insertError.message}`);
   }
 }
@@ -82,7 +80,6 @@ export async function getUserScopedOrderedRows(
     .order(options.orderBy, { ascending: options.ascending });
 
   if (error) {
-    if (isSchemaMissing(error)) return { userId: user.id, rows: [] };
     throw new Error(`Failed to load ${options.errorLabel}: ${error.message}`);
   }
   return { userId: user.id, rows: data ?? [] };

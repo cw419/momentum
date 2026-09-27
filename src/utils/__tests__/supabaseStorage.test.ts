@@ -94,14 +94,13 @@ describe('SupabaseStorage', () => {
   });
 
   describe('getChains', () => {
-    it('should return empty array when user is not authenticated', async () => {
+    it('should reject when user is not authenticated', async () => {
       (getCurrentUser as any).mockResolvedValueOnce(null);
 
-      const result = await storage.getChains();
-      expect(result).toEqual([]);
+      await expect(storage.getChains()).rejects.toThrow();
     });
 
-    it('should handle database errors gracefully', async () => {
+    it('should propagate database errors', async () => {
       mockSupabase.from.mockReturnValueOnce({
         select: () => ({
           eq: () => ({
@@ -113,8 +112,7 @@ describe('SupabaseStorage', () => {
         }),
       });
 
-      const result = await storage.getChains();
-      expect(result).toEqual([]);
+      await expect(storage.getChains()).rejects.toThrow();
     });
 
     it('should return transformed chain data on success', async () => {
@@ -162,144 +160,28 @@ describe('SupabaseStorage', () => {
   });
 
   describe('saveChains', () => {
-    it('should throw error when user is not authenticated', async () => {
-      (waitForAuthentication as any).mockResolvedValueOnce({
-        user: null,
-        isAuthenticated: false,
-      });
-
-      const chains = [createMockChain()];
-      await expect(storage.saveChains(chains)).rejects.toThrow(
-        'User authentication failed or timed out',
+    it('rejects missing authentication', async () => {
+      vi.mocked(getCurrentUser).mockResolvedValueOnce(null);
+      await expect(storage.saveChains([createMockChain()])).rejects.toThrow(
+        'not authenticated',
       );
     });
-
-    it('should handle missing columns gracefully with fallback', async () => {
-      const chains = [createMockChain({ id: 'chain1', name: 'Test' })];
-
-      mockSupabase.from
-        // Existing chains query
-        .mockReturnValueOnce({
-          select: () => ({
-            eq: () => ({
-              data: [],
-              error: null,
-            }),
-          }),
-        })
-        // First upsert attempt fails (missing column)
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: null,
-              error: {
-                code: 'PGRST204',
-                message: "Could not find the 'group_expires_at' column",
-              },
-            }),
-          }),
-        })
-        // Fallback upsert succeeds
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: [{ id: 'chain1' }],
-              error: null,
-            }),
-          }),
-        });
-
-      await expect(storage.saveChains(chains)).resolves.not.toThrow();
+    it('propagates errors without a destructive schema fallback', async () => {
+      mockSupabase.from.mockReturnValue({
+        upsert: () => ({ error: { message: 'missing column' } }),
+      });
+      await expect(storage.saveChains([createMockChain()])).rejects.toThrow(
+        'missing column',
+      );
     });
-
-    it('should save chains successfully with complete schema', async () => {
-      const chains = [createMockChain({ id: 'chain1', name: 'Test' })];
-
-      mockSupabase.from
-        // Existing chains query
-        .mockReturnValueOnce({
-          select: () => ({
-            eq: () => ({
-              data: [],
-              error: null,
-            }),
-          }),
-        })
-        // Upsert succeeds on first attempt
-        .mockReturnValueOnce({
-          upsert: () => ({
-            select: () => ({
-              data: [{ id: 'chain1' }],
-              error: null,
-            }),
-          }),
-        });
-
-      await expect(storage.saveChains(chains)).resolves.not.toThrow();
-    });
-
-    it('should handle network errors with retry logic', async () => {
-      vi.useFakeTimers();
-      const chains = [createMockChain({ id: 'chain1', name: 'Test' })];
-
-      let attemptCount = 0;
-      mockSupabase.from
-        // Existing chains query
-        .mockReturnValueOnce({
-          select: () => ({
-            eq: () => ({
-              data: [],
-              error: null,
-            }),
-          }),
-        })
-        // Upsert retries until success
-        .mockImplementation(() => ({
-          upsert: () => ({
-            select: () => {
-              attemptCount++;
-              if (attemptCount < 3) {
-                return {
-                  data: null,
-                  error: { message: 'Network error', code: 'NETWORK_ERROR' },
-                };
-              }
-              return {
-                data: [{ id: 'chain1' }],
-                error: null,
-              };
-            },
-          }),
-        }));
-
-      const pending = storage.saveChains(chains);
-      await vi.runAllTimersAsync();
-      await expect(pending).resolves.not.toThrow();
-      expect(attemptCount).toBe(3);
-    });
-  });
-
-  describe('verifySchemaColumns', () => {
-    it('should skip schema verification and return conservative result', async () => {
-      const result = await storage.verifySchemaColumns('test_table', [
-        'column1',
-      ]);
-
-      expect(result.hasAllColumns).toBe(true);
-      expect(result.missingColumns).toEqual([]);
-      expect(result.error).toContain('Schema verification');
-      expect(mockSupabase.from).not.toHaveBeenCalled();
-    });
-
-    it('should cache schema verification results within session', async () => {
-      const result1 = await storage.verifySchemaColumns('test_table', [
-        'column1',
-      ]);
-      const result2 = await storage.verifySchemaColumns('test_table', [
-        'column1',
-      ]);
-
-      expect(result2).toEqual(result1);
+    it('saves using one upsert request', async () => {
+      const upsert = vi.fn().mockResolvedValue({ error: null });
+      mockSupabase.from.mockReturnValue({ upsert });
+      await storage.saveChains([createMockChain()]);
+      expect(upsert).toHaveBeenCalledWith(
+        [expect.objectContaining({ name: 'Test Chain' })],
+        { onConflict: 'id' },
+      );
     });
   });
 });

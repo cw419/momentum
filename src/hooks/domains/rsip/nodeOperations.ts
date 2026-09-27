@@ -14,6 +14,7 @@ import type {
 } from './types';
 
 interface CreateNodeOperationsParams {
+  archiveNodes?: (ids: string[]) => Promise<RSIPNode[]>;
   readState: ReadState;
   saveFns: Pick<
     SaveFns,
@@ -42,6 +43,7 @@ async function ignoreLoggedPostCommitFailure(
 }
 
 export function createNodeOperations({
+  archiveNodes,
   readState,
   saveFns,
   archiveToLibrary,
@@ -142,6 +144,18 @@ export function createNodeOperations({
     return updatedNodes;
   };
 
+  async function archiveRemovedNodes(
+    ids: string[],
+    removed: RSIPNode[],
+    remaining: RSIPNode[],
+    library: RSIPLibraryEntry[],
+  ) {
+    if (archiveNodes) return archiveNodes(ids);
+    for (const node of removed) library = await archiveToLibrary(node, library);
+    await saveFns.removeNodes(ids, remaining);
+    return remaining;
+  }
+
   const markViolated = async (
     nodeId: string,
     nodes: RSIPNode[],
@@ -217,14 +231,14 @@ export function createNodeOperations({
 
     const removedNodeIds = [...removedIds];
     const removedNodes = nodes.filter((node) => removedIds.has(node.id));
-    const updatedNodes = nodes.filter((node) => !removedIds.has(node.id));
+    let updatedNodes = nodes.filter((node) => !removedIds.has(node.id));
 
-    let updatedLibrary = state?.rsipPolicyLibrary ?? [];
-    for (const removedNode of removedNodes) {
-      updatedLibrary = await archiveToLibrary(removedNode, updatedLibrary);
-    }
-
-    await saveFns.removeNodes(removedNodeIds, updatedNodes);
+    updatedNodes = await archiveRemovedNodes(
+      removedNodeIds,
+      removedNodes,
+      updatedNodes,
+      state?.rsipPolicyLibrary ?? [],
+    );
     await ignoreLoggedPostCommitFailure(
       saveFns.appendExecutionRecord(
         buildExecutionRecord(nodeId, 'violated', notes, options),

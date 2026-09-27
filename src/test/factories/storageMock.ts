@@ -16,6 +16,7 @@ function createBaseStorageMock(kind: Kind): MomentumStorage {
     // Chains
     getChains: vi.fn(async () => []),
     saveChains: vi.fn(async () => undefined),
+    applyChainChanges: vi.fn(async () => undefined),
     upsertChain: vi.fn(async () => undefined),
     getActiveChains: vi.fn(async () => []),
     getDeletedChains: vi.fn(async () => []),
@@ -23,6 +24,9 @@ function createBaseStorageMock(kind: Kind): MomentumStorage {
     restoreChain: vi.fn(async () => undefined),
     permanentlyDeleteChain: vi.fn(async () => undefined),
     cleanupExpiredDeletedChains: vi.fn(async () => 0),
+
+    getDailyPlans: vi.fn(async () => []),
+    saveDailyPlans: vi.fn(async () => undefined),
 
     // Scheduled sessions
     getScheduledSessions: vi.fn(async () => []),
@@ -68,7 +72,6 @@ function createBaseStorageMock(kind: Kind): MomentumStorage {
     getTaskAverageTime: vi.fn(async () => null),
 
     // Compatibility / maintenance
-    migrateCompletionHistoryForTiming: vi.fn(async () => undefined),
     clearCache: vi.fn(),
 
     // Auth

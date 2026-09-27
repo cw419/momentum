@@ -284,6 +284,10 @@ export function useRsipDomain({
   const createNodes = async (nodes: RSIPNode[], meta: RSIPMeta) => {
     if (storage.createRSIPNodesWithMeta) {
       await storage.createRSIPNodesWithMeta(nodes, meta);
+      [nodes, meta] = await Promise.all([
+        storage.getRSIPNodes(),
+        storage.getRSIPMeta(),
+      ]);
     } else {
       await storage.saveRSIPNodes(nodes);
       await storage.saveRSIPMeta(meta);
@@ -325,6 +329,17 @@ export function useRsipDomain({
   });
 
   const nodeOperations = createNodeOperations({
+    archiveNodes: storage.archiveRSIPNodesAndRemove
+      ? async (ids) => {
+          const result = await storage.archiveRSIPNodesAndRemove!(ids);
+          setState((current) => ({
+            ...current,
+            rsipNodes: result.nodes,
+            rsipPolicyLibrary: result.library,
+          }));
+          return result.nodes;
+        }
+      : undefined,
     readState,
     saveFns,
     archiveToLibrary: libraryOperations.archiveToLibrary,

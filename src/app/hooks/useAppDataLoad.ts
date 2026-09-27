@@ -12,7 +12,6 @@ import { runWhenIdle } from '../../utils/runWhenIdle';
 import { isSessionExpired } from '../../utils/time';
 import {
   cleanupExpiredDeletedChains,
-  persistCompletionHistoryTimingMigration,
   runDevDataMigration,
 } from './appDataLoadHelpers';
 import { navigationStore } from '../../stores/navigationStore';
@@ -100,7 +99,7 @@ export function useAppDataLoad({
         const hasCircularReferences = chains.some(
           (chain) => chain.parentId === chain.id,
         );
-        if (hasCircularReferences) {
+        if (hasCircularReferences && storage.kind === 'local') {
           logger.debug('APP_SHELL', 'Detected circular reference data; fixing');
           const fixedChains = chains.map((chain) => {
             if (chain.parentId === chain.id) {
@@ -139,24 +138,9 @@ export function useAppDataLoad({
           chains: chains.map((c) => ({ id: c.id, name: c.name })),
         });
 
-        // Migrate completion history to include timing info.
-        const {
-          updatedHistory: migratedCompletionHistory,
-          hasChanges: didMigrateCompletionHistory,
-        } = migrateCompletionHistoryForTiming(completionHistory, chains);
-        if (didMigrateCompletionHistory) {
-          runWhenIdle(() => {
-            fireAndForget(
-              persistCompletionHistoryTimingMigration(
-                storage,
-                migratedCompletionHistory,
-              ),
-              {
-                label: 'APP_SHELL completion history timing migration',
-              },
-            );
-          });
-        }
+        // Legacy timing defaults are a read projection, not a startup write.
+        const { updatedHistory: migratedCompletionHistory } =
+          migrateCompletionHistoryForTiming(completionHistory, chains);
 
         // Run full data migration (dev-only) to validate data.
         if (isDev && storage.kind === 'local') {

@@ -277,23 +277,7 @@ describe('rule-manager/RuleCreator', () => {
     });
   });
 
-  it('supports optimistic creation and real-time name checks with fallback', async () => {
-    const optimistic = ruleCreator.createRuleOptimistic(
-      'Optimistic Rule',
-      ExceptionRuleType.PAUSE_ONLY,
-      'optimistic desc',
-    );
-
-    expect(ruleStateManagerMock.startOptimisticCreation).toHaveBeenCalledWith(
-      'Optimistic Rule',
-      ExceptionRuleType.PAUSE_ONLY,
-      'optimistic desc',
-    );
-    expect(optimistic.temporaryId).toBe('temp-1');
-    await expect(optimistic.promise).resolves.toEqual(
-      createRule({ id: 'rule-final' }),
-    );
-
+  it('supports real-time name checks with fallback', async () => {
     const checkResult = await ruleCreator.checkRuleNameRealTime(
       'Rule Name',
       'exclude-id',

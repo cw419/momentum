@@ -14,6 +14,7 @@ import type {
 } from '../../types';
 import type { PetState } from '../../types/pet';
 import type { MomentumStorage } from '../../storage/MomentumStorage';
+import { mergeCompletionHistory } from '../../utils/completionHistoryMerge';
 
 export interface ImportChainsOptions {
   history?: CompletionHistory[];
@@ -47,12 +48,9 @@ export async function persistImportedData(params: {
   canUseAuth: boolean;
   options?: ImportChainsOptions;
 }): Promise<void> {
-  const { storage, canUseAuth, options } = params;
+  const { storage, options } = params;
   if (options?.history?.length) {
-    const history = canUseAuth
-      ? options.history
-      : [...(await storage.getCompletionHistory()), ...options.history];
-    await storage.saveCompletionHistory(history);
+    await storage.saveCompletionHistory(options.history);
   }
   await appendCollection(
     options?.rsipNodes,
@@ -100,9 +98,9 @@ export function mergeImportedState(
     ...previous,
     chains,
     chainsRevision: previous.chainsRevision + 1,
-    completionHistory: appendIfNonEmpty(
+    completionHistory: mergeCompletionHistory(
       previous.completionHistory,
-      options?.history,
+      options?.history ?? [],
     ),
     rsipNodes: appendIfNonEmpty(previous.rsipNodes, options?.rsipNodes),
     rsipMeta: options?.rsipMeta

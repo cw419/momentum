@@ -646,6 +646,27 @@ WHERE user_id = auth.uid();
 
 ---
 
+## 字段变更与结算结果 RPC（2026-09-26）
+
+新增迁移按顺序执行：
+
+1. `20260926000000_apply_chain_changes.sql`：`apply_chain_changes(changes jsonb)`。
+   数组元素为 `{id, create}` 或 `{id, expected, patch}`。新记录批量插入，已有记录按字段
+   校验编辑基线后更新。整批原子提交；不隐式删除。使用调用者 RLS 权限，按用户加锁，
+   只向 authenticated 开放。日期字段先按数据库类型归一化再比较。
+2. `20260926001000_session_completion_result.sql`：
+   `finish_focus_session_with_result(target_session, successful, completion_description?, completion_notes?)`。
+   复用既有安全结算函数，返回 `{record, newly_completed, completed_group_id}` 或 null。
+   校验会话归属，重放不再次计数。
+
+新客户端依赖以上 RPC，以及已经存在的 `20260716000000_add_atomic_rsip_intents.sql`。
+先应用迁移，再发布客户端。旧 `finish_focus_session` 保留，兼容已有客户端与服务端逻辑。
+本次代码提交不自动应用线上迁移。
+
+运行 `npm run test:cloud-transactions` 可在独立 PostgreSQL 16 Docker 容器中验证真实
+事务回滚、RLS、字段冲突、父子批量创建、软删除隔离与结算重放。测试只使用虚构用户，
+结束后销毁容器；不连接应用数据库。HTTP 集成测试另以 MSW 拦截真实 SDK 请求。
+
 ## 相关文档
 
 - `docs/guides/ARCHITECTURE.md` - 整体架构

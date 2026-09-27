@@ -9,7 +9,7 @@ export async function getRSIPMeta(
   ctx: SupabaseStorageContext,
 ): Promise<RSIPMeta> {
   const user = await ctx.getCurrentUser();
-  if (!user) return {};
+  if (!user) throw new Error('User not authenticated');
 
   const { data, error } = await ctx
     .getClient()
@@ -17,7 +17,8 @@ export async function getRSIPMeta(
     .select('*')
     .eq('user_id', user.id)
     .limit(1);
-  if (error || !data || data.length === 0) return {};
+  if (error) throw new Error(`Failed to fetch RSIP meta: ${error.message}`);
+  if (!data || data.length === 0) return {};
   return mapRSIPMetaRow(data[0] as RSIPMetaRow);
 }
 

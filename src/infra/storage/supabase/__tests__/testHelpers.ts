@@ -100,10 +100,6 @@ export function createMockContext(
     isUserAuthenticated: vi.fn().mockResolvedValue(isAuthenticated),
     retryOperation: vi.fn().mockImplementation((op) => op()),
     retryWithAuth: vi.fn().mockImplementation((op) => op()),
-    verifySchemaColumns: vi.fn().mockResolvedValue({
-      hasAllColumns: true,
-      missingColumns: [],
-    }),
     isSchemaCapabilityMissing: vi
       .fn()
       .mockImplementation((tableName: string, capabilityName: string) =>

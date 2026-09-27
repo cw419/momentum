@@ -8,7 +8,7 @@ export async function getRSIPNodes(
   ctx: SupabaseStorageContext,
 ): Promise<RSIPNode[]> {
   const user = await ctx.getCurrentUser();
-  if (!user) return [];
+  if (!user) throw new Error('User not authenticated');
 
   const { data, error } = await ctx
     .getClient()
@@ -16,7 +16,7 @@ export async function getRSIPNodes(
     .select('*')
     .eq('user_id', user.id)
     .order('sort_order', { ascending: true });
-  if (error) return [];
+  if (error) throw new Error(`Failed to fetch RSIP nodes: ${error.message}`);
   return (data || []).map(mapRSIPNodeRow);
 }
 

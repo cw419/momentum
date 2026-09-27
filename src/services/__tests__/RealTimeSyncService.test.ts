@@ -30,7 +30,6 @@ function createStorageMock(
     getLastCompletionTime: vi.fn().mockResolvedValue(null),
     updateTaskTimeStats: vi.fn().mockResolvedValue(undefined),
     getTaskAverageTime: vi.fn().mockResolvedValue(null),
-    migrateCompletionHistoryForTiming: vi.fn().mockResolvedValue(undefined),
     clearCache: vi.fn(),
     getCurrentUser: vi.fn().mockResolvedValue({ ok: true, value: null }),
     waitForAuthentication: vi.fn().mockResolvedValue({
@@ -185,7 +184,7 @@ describe('RealTimeSyncService', () => {
     expect(service.getStats().lastSyncTimestamp).toBeGreaterThanOrEqual(before);
   });
 
-  it('deleteWithSync and saveWithSync trigger operation and chain sync', async () => {
+  it('deleteWithSync triggers the explicit deletion and chain sync', async () => {
     const { service } = await loadService();
     const storage = createStorageMock({
       getActiveChains: vi.fn().mockResolvedValue([{ id: 'chain-10' }]),
@@ -198,11 +197,7 @@ describe('RealTimeSyncService', () => {
     ]);
     expect(storage.softDeleteChain).toHaveBeenCalledWith('chain-10');
 
-    await expect(
-      service.saveWithSync(storage, [{ id: 'chain-10' }] as never),
-    ).resolves.toEqual([{ id: 'chain-10' }]);
-    expect(storage.saveChains).toHaveBeenCalledWith([{ id: 'chain-10' }]);
-    expect(callback).toHaveBeenCalledTimes(2);
+    expect(callback).toHaveBeenCalledWith([{ id: 'chain-10' }]);
   });
 
   it('restoreWithSync refreshes data but rejects a partial failure', async () => {

@@ -7,3 +7,4 @@ export {
   upsertChain,
 } from './mutations';
 export { getActiveChains, getChains, getDeletedChains } from './queries';
+export { applyChainChanges } from './writes';

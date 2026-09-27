@@ -366,17 +366,6 @@ describe('useChainsDomain', () => {
     );
     expect(logger.debug).toHaveBeenCalledWith(
       'CHAINS',
-      'Loaded existing chains (including deleted)',
-      {
-        count: 3,
-      },
-    );
-    expect(logger.debug).toHaveBeenCalledWith('CHAINS', 'Chain counts', {
-      active: 2,
-      deleted: 1,
-    });
-    expect(logger.debug).toHaveBeenCalledWith(
-      'CHAINS',
       'Create chain',
       expect.objectContaining({
         newChainId: 'new-chain-id',
@@ -559,17 +548,20 @@ describe('useChainsDomain', () => {
       );
     });
 
-    expect(safelySaveChains).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: editing.id,
-        name: 'Plan today (revised)',
-        type: 'command',
-        duration: 30,
-        isDurationless: false,
-        minimumDuration: undefined,
-        parentId: 'group-1',
-      }),
-    ]);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          id: editing.id,
+          name: 'Plan today (revised)',
+          type: 'command',
+          duration: 30,
+          isDurationless: false,
+          minimumDuration: undefined,
+          parentId: 'group-1',
+        }),
+      ],
+      expect.any(Array),
+    );
   });
 
   it('should default isCopy to false when omitted and preserve a valid string parent id', async () => {
@@ -595,13 +587,16 @@ describe('useChainsDomain', () => {
       );
     });
 
-    expect(safelySaveChains).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: 'implicit-copy-flag-id',
-        parentId: 'parent-123',
-        name: 'Implicit Copy Flag',
-      }),
-    ]);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      [
+        expect.objectContaining({
+          id: 'implicit-copy-flag-id',
+          parentId: 'parent-123',
+          name: 'Implicit Copy Flag',
+        }),
+      ],
+      expect.any(Array),
+    );
     expect(logger.debug).toHaveBeenCalledWith(
       'CHAINS',
       'Starting to save chain data',
@@ -876,7 +871,7 @@ describe('useChainsDomain', () => {
     );
   });
 
-  it('should recover when loading all chains fails before save starts', async () => {
+  it('saves without loading unrelated chains', async () => {
     const fallback = [
       createUnitChain({ id: 'fallback-2', name: 'Fallback 2' }),
     ];
@@ -904,9 +899,10 @@ describe('useChainsDomain', () => {
       );
     });
 
-    expect(storage.getActiveChains).toHaveBeenCalledTimes(1);
-    expect(stateRef.getState().chains).toEqual(fallback);
-    expect(toast.error).toHaveBeenCalled();
+    expect(storage.getChains).not.toHaveBeenCalled();
+    expect(storage.getActiveChains).not.toHaveBeenCalled();
+    expect(stateRef.getState().chains[0].name).toBe('New Name');
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it('should preserve state when both save and reload throw non-Error values', async () => {

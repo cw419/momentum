@@ -173,7 +173,29 @@ describe('history.ts', () => {
   });
 
   describe('saveCompletionHistory', () => {
-    it('should return early when user is not authenticated', async () => {
+    it.each(['42703', '42P10', 'NETWORK'])(
+      'preserves existing history and reports %s',
+      async (code) => {
+        const query = createMockQueryBuilder({
+          error: createSupabaseError(code, 'write failed'),
+        });
+        const ctx = createMockContext({ queryBuilder: query });
+        await expect(
+          saveCompletionHistory(ctx, [
+            {
+              chainId: 'chain-1',
+              completedAt: new Date(),
+              duration: 30,
+              wasSuccessful: true,
+            },
+          ]),
+        ).rejects.toThrow('write failed');
+        expect(query.delete).not.toHaveBeenCalled();
+        expect(query.insert).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects unauthenticated imports', async () => {
       const ctx = createMockContext({ user: null });
       const history: CompletionHistory[] = [
         {
@@ -184,19 +206,20 @@ describe('history.ts', () => {
         },
       ];
 
-      await saveCompletionHistory(ctx, history);
-
+      await expect(saveCompletionHistory(ctx, history)).rejects.toThrow(
+        'not authenticated',
+      );
       expect(ctx.mockClient.from).not.toHaveBeenCalled();
     });
 
-    it('should clear persisted history when the replacement is empty', async () => {
+    it('preserves persisted history for an empty import', async () => {
       const queryBuilder = createMockQueryBuilder();
       const ctx = createMockContext({ queryBuilder });
 
       await saveCompletionHistory(ctx, []);
 
-      expect(queryBuilder.delete).toHaveBeenCalledTimes(1);
-      expect(queryBuilder.eq).toHaveBeenCalledWith('user_id', 'test-user-123');
+      expect(queryBuilder.delete).not.toHaveBeenCalled();
+      expect(queryBuilder.upsert).not.toHaveBeenCalled();
     });
 
     it('should upsert mapped rows with conflict target', async () => {
@@ -250,95 +273,6 @@ describe('history.ts', () => {
       expect(record.is_forward_timed).toBe(true);
       expect(record.description).toBe('Task description');
       expect(record.notes).toBe('Some notes');
-    });
-
-    it('should fallback to basic fields when timing columns are missing', async () => {
-      const ctx = createMockContext();
-      let callCount = 0;
-      let secondCallRow: Record<string, unknown> | null = null;
-      ctx.mockClient.from = vi.fn().mockReturnValue({
-        delete: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({ data: null, error: null }),
-        }),
-        upsert: vi.fn().mockImplementation((data: unknown[]) => {
-          callCount++;
-          if (callCount === 1) {
-            return {
-              data: null,
-              error: createSupabaseError(
-                '42703',
-                'actual_duration does not exist',
-              ),
-            };
-          }
-          secondCallRow = data[0] as Record<string, unknown>;
-          return { data: null, error: null };
-        }),
-      });
-
-      const history: CompletionHistory[] = [
-        {
-          chainId: 'chain-1',
-          completedAt: new Date('2024-01-15T10:00:00.000Z'),
-          duration: 30,
-          wasSuccessful: true,
-          actualDuration: 28,
-          isForwardTimed: true,
-        },
-      ];
-
-      await saveCompletionHistory(ctx, history);
-
-      expect(callCount).toBe(2);
-      expect(secondCallRow).not.toBeNull();
-      expect('actual_duration' in (secondCallRow || {})).toBe(false);
-      expect('is_forward_timed' in (secondCallRow || {})).toBe(false);
-    });
-
-    it('should fall back to legacy insert when unique index is missing', async () => {
-      const ctx = createMockContext();
-      let insertCalled = false;
-      const upsert = vi.fn().mockReturnValue({
-        data: null,
-        error: createSupabaseError(
-          '42P10',
-          'no unique or exclusion constraint matching',
-        ),
-      });
-      const selectEq = vi.fn().mockReturnValue({ data: [], error: null });
-      const insert = vi.fn().mockImplementation(() => {
-        insertCalled = true;
-        return { data: null, error: null };
-      });
-
-      ctx.mockClient.from = vi.fn().mockReturnValue({
-        delete: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({ data: null, error: null }),
-        }),
-        upsert,
-        select: vi.fn().mockReturnValue({ eq: selectEq }),
-        insert,
-      });
-
-      const history: CompletionHistory[] = [
-        {
-          chainId: 'chain-1',
-          completedAt: new Date('2024-01-15T10:00:00.000Z'),
-          duration: 30,
-          wasSuccessful: false,
-          reasonForFailure: 'Interrupted',
-          actualDuration: 15,
-          isForwardTimed: true,
-          description: 'Task description',
-          notes: 'Some notes',
-        },
-      ];
-
-      await saveCompletionHistory(ctx, history);
-
-      expect(upsert).toHaveBeenCalled();
-      expect(selectEq).toHaveBeenCalledWith('user_id', 'test-user-123');
-      expect(insertCalled).toBe(true);
     });
 
     it('should map null optional fields', async () => {

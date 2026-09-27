@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, vi, beforeEach } from 'vitest';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppState } from '../../../../types';
 import {
@@ -1420,5 +1420,98 @@ describe('createCompletionHandlers', () => {
       undefined,
       expect.any(Error),
     );
+  });
+});
+
+describe('cloud completion effects', () => {
+  it('uses the committed outcome and emits effects once across concurrent clicks and RPC replay', async () => {
+    const chain = createUnitChain({ id: 'cloud-chain' });
+    const session = {
+      id: 'session-id',
+      chainId: chain.id,
+      startedAt: new Date(),
+      duration: 25,
+      isPaused: false,
+      totalPausedTime: 0,
+    };
+    const record = {
+      id: 'history-id',
+      chainId: chain.id,
+      completedAt: new Date(),
+      duration: 25,
+      actualDuration: 25,
+      wasSuccessful: true,
+    };
+    const state = createAppState({ chains: [chain], activeSession: session });
+    const storage = createSupabaseStorageMock({
+      finishSession: vi
+        .fn()
+        .mockResolvedValueOnce({
+          record,
+          newlyCompleted: true,
+          completedGroupId: 'group-id',
+        })
+        .mockResolvedValue({ record, newlyCompleted: false }),
+      getActiveChains: vi.fn().mockResolvedValue([chain]),
+      getCompletionHistory: vi.fn().mockResolvedValue([record]),
+    });
+    const onPetTaskCompleted = vi.fn();
+    const publish = vi.fn();
+    const handlers = createCompletionHandlers({
+      state,
+      storage,
+      setState: vi.fn(),
+      safelySaveChains: vi.fn(),
+      activeSessionId: session.id,
+      setActiveSessionId: vi.fn(),
+      onPetTaskCompleted,
+      taskLifecycleEvents: { publish },
+      tr: (_zh, en) => en,
+    });
+    // The clicked interruption is overdue; the server has correctly settled it as success.
+    await Promise.all([
+      handlers.handleInterruptSession('late'),
+      handlers.handleInterruptSession('late'),
+    ]);
+    await handlers.handleInterruptSession('retry');
+    expect(storage.finishSession).toHaveBeenCalledTimes(2);
+    expect(onPetTaskCompleted).toHaveBeenCalledTimes(1);
+    expect(onPetTaskCompleted).toHaveBeenCalledWith(25, true);
+    expect(publish.mock.calls.map(([event]) => event.type)).toEqual([
+      'task_completed',
+      'group_cycle_completed',
+    ]);
+    expect(storage.appendCompletionHistory).not.toHaveBeenCalled();
+    expect(storage.saveChains).not.toHaveBeenCalled();
+  });
+  it('emits no completion effects after a failed settlement', async () => {
+    const chain = createUnitChain();
+    const session = {
+      id: 'failed-session',
+      chainId: chain.id,
+      startedAt: new Date(),
+      duration: 25,
+      isPaused: false,
+      totalPausedTime: 0,
+    };
+    const storage = createSupabaseStorageMock({
+      finishSession: vi.fn().mockRejectedValue(new Error('offline')),
+    });
+    const publish = vi.fn();
+    const pet = vi.fn();
+    const handlers = createCompletionHandlers({
+      state: createAppState({ chains: [chain], activeSession: session }),
+      storage,
+      setState: vi.fn(),
+      safelySaveChains: vi.fn(),
+      activeSessionId: session.id,
+      setActiveSessionId: vi.fn(),
+      onPetTaskCompleted: pet,
+      taskLifecycleEvents: { publish },
+      tr: (_zh, en) => en,
+    });
+    await handlers.handleCompleteSession();
+    expect(publish).not.toHaveBeenCalled();
+    expect(pet).not.toHaveBeenCalled();
   });
 });

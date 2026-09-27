@@ -9,6 +9,7 @@ import {
   cleanupExpiredDeletedChains,
   saveChains,
   upsertChain,
+  applyChainChanges,
 } from '../chains';
 import {
   createMockContext,
@@ -17,7 +18,6 @@ import {
   TEST_USER_ID,
 } from './testHelpers';
 import type { Chain } from '../../../../types';
-import { logger } from '../../../../utils/logger';
 
 vi.mock('../../../../utils/logger', () => ({
   logger: {
@@ -97,12 +97,10 @@ describe('chains.ts', () => {
   });
 
   describe('getChains', () => {
-    it('should return empty array when user is not authenticated', async () => {
+    it('should reject when user is not authenticated', async () => {
       const ctx = createMockContext({ user: null });
 
-      const result = await getChains(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getChains(ctx)).rejects.toThrow();
     });
 
     it('should return mapped chains on success', async () => {
@@ -122,27 +120,23 @@ describe('chains.ts', () => {
       expect(result[0].exceptions).toEqual(['exception1']);
     });
 
-    it('should return empty array on PGRST116 error (table not found)', async () => {
+    it('should reject on PGRST116 error (table not found)', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('PGRST116', 'relation does not exist'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getChains(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getChains(ctx)).rejects.toThrow();
     });
 
-    it('should return empty array when data fetch throws error', async () => {
+    it('should reject when data fetch throws error', async () => {
       const ctx = createMockContext();
-      ctx.retryOperation = vi
-        .fn()
-        .mockRejectedValue(new Error('Network error'));
+      ctx.mockClient.from.mockImplementation(() => {
+        throw new Error('Network error');
+      });
 
-      const result = await getChains(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getChains(ctx)).rejects.toThrow();
     });
 
     it('should map group chains correctly', async () => {
@@ -189,7 +183,7 @@ describe('chains.ts', () => {
       expect(result[0].id).toBe('chain-1');
     });
 
-    it('should fallback to getChains when deleted_at column is missing', async () => {
+    it('should reject without a fallback when deleted_at column is missing', async () => {
       const ctx = createMockContext();
       let callCount = 0;
       ctx.mockClient.from = vi.fn().mockImplementation(() => {
@@ -212,21 +206,17 @@ describe('chains.ts', () => {
         });
       });
 
-      const result = await getActiveChains(ctx);
-
-      expect(result.map((chain) => chain.id)).toEqual(['active-1']);
+      await expect(getActiveChains(ctx)).rejects.toThrow();
     });
 
-    it('should return empty array on relation-missing errors', async () => {
+    it('should reject on relation-missing errors', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('PGRST116', 'relation does not exist'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getActiveChains(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getActiveChains(ctx)).rejects.toThrow();
     });
   });
 
@@ -255,15 +245,13 @@ describe('chains.ts', () => {
       expect(result[1].id).toBe('chain-2');
     });
 
-    it('should return empty array on error', async () => {
+    it('should reject on error', async () => {
       const ctx = createMockContext({ user: null });
 
-      const result = await getDeletedChains(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getDeletedChains(ctx)).rejects.toThrow();
     });
 
-    it('should fallback to getChains when deleted_at column is missing and keep descending order', async () => {
+    it('should reject without a fallback when deleted_at column is missing and keep descending order', async () => {
       const ctx = createMockContext();
       let callCount = 0;
       ctx.mockClient.from = vi.fn().mockImplementation(() => {
@@ -291,12 +279,7 @@ describe('chains.ts', () => {
         });
       });
 
-      const result = await getDeletedChains(ctx);
-
-      expect(result.map((chain) => chain.id)).toEqual([
-        'chain-new',
-        'chain-old',
-      ]);
+      await expect(getDeletedChains(ctx)).rejects.toThrow();
     });
   });
 
@@ -325,32 +308,20 @@ describe('chains.ts', () => {
       expect(ctx.mockClient.from).toHaveBeenCalledWith('chains');
     });
 
-    it('should fallback to permanent delete when soft delete is not supported', async () => {
-      const mockData = [createMockChainRow({ id: 'chain-1' })];
-
+    it('never permanently deletes when soft-delete fails', async () => {
       const ctx = createMockContext();
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({ data: mockData, error: null });
-        }
-        if (callCount === 2) {
-          const builder = createMockQueryBuilder({
-            data: null,
-            error: createSupabaseError('42703', 'deleted_at does not exist'),
-          });
-          return builder;
-        }
-        if (callCount === 3) {
-          return createMockQueryBuilder({ data: mockData, error: null });
-        }
-        return createMockQueryBuilder({ data: [], error: null });
+      const read = createMockQueryBuilder({ data: [createMockChainRow()] });
+      const write = createMockQueryBuilder({
+        error: createSupabaseError('42703', 'deleted_at missing'),
       });
-
-      await softDeleteChain(ctx, 'chain-1');
-
-      expect(ctx.mockClient.from).toHaveBeenCalled();
+      ctx.mockClient.from.mockReturnValueOnce(read).mockReturnValue(write);
+      await expect(softDeleteChain(ctx, 'chain-1')).rejects.toThrow(
+        'deleted_at missing',
+      );
+      expect(write.delete).not.toHaveBeenCalled();
+      expect(write.update).toHaveBeenCalledWith({
+        deleted_at: expect.any(String),
+      });
     });
   });
 
@@ -508,307 +479,84 @@ describe('chains.ts', () => {
     });
   });
 
-  describe('saveChains', () => {
-    it('should throw error when user authentication fails', async () => {
-      const ctx = createMockContext({ user: null, isAuthenticated: false });
-
-      await expect(saveChains(ctx, [])).rejects.toThrow(
-        'User authentication failed or timed out',
+  describe('chain writes', () => {
+    it('merges submitted rows without querying or deleting other chains', async () => {
+      const query = createMockQueryBuilder();
+      const ctx = createMockContext({ queryBuilder: query });
+      await saveChains(ctx, [createMockChain()]);
+      expect(query.upsert).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: 'chain-1', user_id: TEST_USER_ID })],
+        { onConflict: 'id' },
       );
+      expect(query.delete).not.toHaveBeenCalled();
+      expect(query.select).not.toHaveBeenCalled();
+      await saveChains(ctx, []);
+      expect(query.upsert).toHaveBeenCalledTimes(1);
     });
-
-    it('should throw error on duplicate chain ids', async () => {
-      const chains = [
-        createMockChain({ id: 'dup-id' }),
-        createMockChain({ id: 'dup-id' }),
-      ];
-      const ctx = createMockContext();
-
-      await expect(saveChains(ctx, chains)).rejects.toThrow(
-        'Duplicate chain id detected',
-      );
+    it('rejects duplicate ids and unauthenticated writes', async () => {
+      await expect(
+        saveChains(createMockContext(), [createMockChain(), createMockChain()]),
+      ).rejects.toThrow('Duplicate');
+      await expect(
+        upsertChain(createMockContext({ user: null }), createMockChain()),
+      ).rejects.toThrow('not authenticated');
     });
-
-    it('should save chains successfully', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
-      const ctx = createMockContext();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({ data: [], error: null });
-        }
-        return createMockQueryBuilder({
-          data: [{ id: 'chain-1' }],
-          error: null,
+    it.each(['42703', 'PGRST204', 'NETWORK'])(
+      'surfaces %s without dropping fields or retrying a full snapshot',
+      async (code) => {
+        const query = createMockQueryBuilder({
+          error: createSupabaseError(code, 'save failed'),
         });
-      });
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await saveChains(ctx, chains);
-
-      expect(ctx.mockClient.from).toHaveBeenCalledWith('chains');
-    });
-
-    it('should delete extra chains not in the save list', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
+        await expect(
+          saveChains(createMockContext({ queryBuilder: query }), [
+            createMockChain(),
+          ]),
+        ).rejects.toThrow('save failed');
+        expect(query.upsert).toHaveBeenCalledTimes(1);
+        expect(query.delete).not.toHaveBeenCalled();
+      },
+    );
+    it('submits only changed fields with their edit baseline', async () => {
       const ctx = createMockContext();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({
-            data: [{ id: 'chain-1' }, { id: 'chain-2' }],
-            error: null,
-          });
-        }
-        if (callCount === 2) {
-          return createMockQueryBuilder({
-            data: [{ id: 'chain-1' }],
-            error: null,
-          });
-        }
-        return createMockQueryBuilder({ data: null, error: null });
-      });
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await saveChains(ctx, chains);
-
-      expect(ctx.mockClient.from).toHaveBeenCalled();
-    });
-
-    it('should fallback to base columns when new columns are missing', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
-      const ctx = createMockContext();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({ data: [], error: null });
-        }
-        return createMockQueryBuilder({
-          data: [{ id: 'chain-1' }],
-          error: null,
-        });
-      });
-
-      let retryCallCount = 0;
-      ctx.retryWithAuth = vi.fn().mockImplementation(async (op) => {
-        retryCallCount++;
-        if (retryCallCount === 1) {
-          throw createSupabaseError(
-            'PGRST204',
-            "column 'deleted_at' does not exist",
-          );
-        }
-        return op();
-      });
-
-      await saveChains(ctx, chains);
-
-      expect(ctx.retryWithAuth).toHaveBeenCalled();
-    });
-
-    it('should fallback to base columns for 42703 missing-column errors', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
-      const ctx = createMockContext();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({ data: [], error: null });
-        }
-        return createMockQueryBuilder({
-          data: [{ id: 'chain-1' }],
-          error: null,
-        });
-      });
-
-      let retryCallCount = 0;
-      ctx.retryWithAuth = vi.fn().mockImplementation(async (op) => {
-        retryCallCount++;
-        if (retryCallCount === 1) {
-          throw createSupabaseError(
-            '42703',
-            "column 'group_expires_at' does not exist",
-          );
-        }
-        return op();
-      });
-
-      await saveChains(ctx, chains);
-
-      expect(ctx.retryWithAuth).toHaveBeenCalledTimes(2);
-    });
-
-    it('should skip strict payload after detecting missing strict columns', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
-      const ctx = createMockContext();
-
-      const upsert = vi
-        .fn()
-        .mockImplementation((rows: Record<string, unknown>[]) => {
-          const row = rows[0] ?? {};
-          if (Object.prototype.hasOwnProperty.call(row, 'group_repeat_count')) {
-            return {
-              data: null,
-              error: createSupabaseError(
-                'PGRST204',
-                "Could not find the 'group_repeat_count' column of 'chains' in the schema cache",
-              ),
-            };
-          }
-          return { data: [{ id: 'chain-1' }], error: null };
-        });
-
-      ctx.mockClient.from = vi.fn().mockImplementation(() => ({
-        select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            data: [],
-            error: null,
-          }),
-        }),
-        upsert: vi
-          .fn()
-          .mockImplementation((rows: Record<string, unknown>[]) => ({
-            select: vi.fn().mockReturnValue(upsert(rows)),
-          })),
-      }));
-
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await saveChains(ctx, chains);
-      await saveChains(ctx, chains);
-
-      expect(upsert).toHaveBeenCalledTimes(3);
-      const thirdPayload = upsert.mock.calls[2]?.[0]?.[0] as Record<
-        string,
-        unknown
-      >;
-      expect(thirdPayload).not.toHaveProperty('group_repeat_count');
-    });
-
-    it('should warn when some expected ids are missing from upsert result', async () => {
-      const chains = [
-        createMockChain({ id: 'chain-1' }),
-        createMockChain({ id: 'chain-2' }),
-      ];
-      const ctx = createMockContext();
-      (logger.warn as unknown as ReturnType<typeof vi.fn>).mockClear();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({ data: [], error: null });
-        }
-        return createMockQueryBuilder({
-          data: [{ id: 'chain-1' }],
-          error: null,
-        });
-      });
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await saveChains(ctx, chains);
-
-      expect(logger.warn).toHaveBeenCalledWith(
-        'SUPABASE_STORAGE',
-        'Some saved ids missing from result',
-        expect.objectContaining({
-          missingSavedIds: ['chain-2'],
-        }),
+      const chain = createMockChain();
+      const unchanged = createMockChain({ id: 'other' });
+      await applyChainChanges(
+        ctx,
+        [chain, unchanged],
+        [{ ...chain, name: 'Renamed' }, unchanged],
       );
-    });
-
-    it('should throw when deleting extra chains fails', async () => {
-      const chains = [createMockChain({ id: 'chain-1' })];
-      const ctx = createMockContext();
-
-      let callCount = 0;
-      ctx.mockClient.from = vi.fn().mockImplementation(() => {
-        callCount++;
-        if (callCount === 1) {
-          return createMockQueryBuilder({
-            data: [{ id: 'chain-1' }, { id: 'chain-2' }],
-            error: null,
-          });
-        }
-        if (callCount === 2) {
-          return createMockQueryBuilder({
-            data: [{ id: 'chain-1' }],
-            error: null,
-          });
-        }
-        return createMockQueryBuilder({
-          data: null,
-          error: createSupabaseError('UNKNOWN', 'Delete failed'),
-        });
+      expect(ctx.mockClient.rpc).toHaveBeenCalledWith('apply_chain_changes', {
+        changes: [
+          {
+            id: chain.id,
+            expected: { name: chain.name },
+            patch: { name: 'Renamed' },
+          },
+        ],
       });
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await expect(saveChains(ctx, chains)).rejects.toThrow(
-        'Failed to delete extra chains',
-      );
+      expect(ctx.mockClient.from).not.toHaveBeenCalled();
     });
-  });
-
-  describe('upsertChain', () => {
-    it('should throw error when user authentication fails', async () => {
-      const ctx = createMockContext({ user: null, isAuthenticated: false });
-
-      await expect(upsertChain(ctx, createMockChain())).rejects.toThrow(
-        'User authentication failed or timed out',
-      );
-    });
-
-    it('should upsert a single chain without querying or deleting unrelated rows', async () => {
-      const chain = createMockChain({ id: 'chain-upsert-1' });
+    it('does nothing for equivalent hydrated snapshots and omitted rows', async () => {
       const ctx = createMockContext();
-
-      ctx.mockClient.from = vi.fn().mockImplementation(() =>
-        createMockQueryBuilder({
-          data: [{ id: chain.id }],
-          error: null,
-        }),
+      const chain = createMockChain();
+      await applyChainChanges(
+        ctx,
+        [chain],
+        [{ ...chain, createdAt: new Date(chain.createdAt) }],
       );
-      ctx.retryWithAuth = vi.fn().mockImplementation((op) => op());
-
-      await upsertChain(ctx, chain);
-
-      expect(ctx.retryWithAuth).toHaveBeenCalledTimes(1);
-      expect(ctx.mockClient.from).toHaveBeenCalledWith('chains');
+      await applyChainChanges(ctx, [chain], []);
+      expect(ctx.mockClient.rpc).not.toHaveBeenCalled();
     });
-
-    it('should fallback to base columns when strict upsert columns are missing', async () => {
-      const chain = createMockChain({ id: 'chain-upsert-2' });
+    it('surfaces a concurrent edit conflict', async () => {
       const ctx = createMockContext();
-
-      ctx.mockClient.from = vi.fn().mockImplementation(() =>
-        createMockQueryBuilder({
-          data: [{ id: chain.id }],
-          error: null,
-        }),
-      );
-
-      let retryCallCount = 0;
-      ctx.retryWithAuth = vi.fn().mockImplementation(async (op) => {
-        retryCallCount++;
-        if (retryCallCount === 1) {
-          throw createSupabaseError(
-            'PGRST204',
-            "column 'deleted_at' does not exist",
-          );
-        }
-        return op();
+      ctx.mockClient.rpc.mockResolvedValue({
+        data: null,
+        error: { code: '40001', message: 'Chain changed' },
       });
-
-      await upsertChain(ctx, chain);
-
-      expect(ctx.retryWithAuth).toHaveBeenCalledTimes(2);
+      const chain = createMockChain();
+      await expect(
+        applyChainChanges(ctx, [chain], [{ ...chain, name: 'new' }]),
+      ).rejects.toThrow('Chain changed');
     });
   });
 });

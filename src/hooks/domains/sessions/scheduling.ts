@@ -1,4 +1,4 @@
-﻿import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AppState, ScheduledSession } from '../../../types';
 import type { MomentumStorage } from '../../../storage/MomentumStorage';
 import type { SafelySaveChains } from '../useChainsDomain';
@@ -62,7 +62,7 @@ export function createSchedulingHandlers({
 
         await Promise.all([
           storage.setScheduledSession(scheduledSession),
-          safelySaveChains(updatedChains),
+          safelySaveChains(updatedChains, readState().chains),
         ]);
         queryOptimizer.onDataChange('chains');
 
@@ -112,7 +112,7 @@ export function createSchedulingHandlers({
         normalizeUnknownError(error),
       );
     });
-    safelySaveChains(updatedChains).catch((error) => {
+    safelySaveChains(updatedChains, readState().chains).catch((error) => {
       queryOptimizer.onDataChange('chains');
       logger.error(
         'SESSIONS',

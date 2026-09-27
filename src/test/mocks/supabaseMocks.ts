@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 
-export const TEST_SUPABASE_URL = 'https://test.supabase.co';
+// Match the application's pinned project. MSW intercepts every request; credentials are fake.
+export const TEST_SUPABASE_URL = 'https://gtgnzcjurmtdnzsivgfo.supabase.co';
 export const TEST_SUPABASE_USER_ID = 'test-user-123';
 
 type TableName =
@@ -206,6 +207,32 @@ function authResponse() {
 }
 
 export const supabaseMockHandlers = [
+  // Payload round-trip only; transaction/conflict/RLS behavior is tested in PostgreSQL.
+  http.post(
+    `${TEST_SUPABASE_URL}/rest/v1/rpc/apply_chain_changes`,
+    async ({ request }) => {
+      if (!authenticated)
+        return HttpResponse.json(
+          { message: 'Authentication required' },
+          { status: 401 },
+        );
+      const { changes } = (await request.json()) as {
+        changes: Array<{ id: string; create?: JsonRow; patch?: JsonRow }>;
+      };
+      for (const change of changes) {
+        const row = change.create ?? {
+          ...tables.chains.get(change.id),
+          ...change.patch,
+        };
+        tables.chains.set(change.id, {
+          ...row,
+          id: change.id,
+          user_id: TEST_SUPABASE_USER_ID,
+        });
+      }
+      return new HttpResponse(null, { status: 204 });
+    },
+  ),
   http.get(`${TEST_SUPABASE_URL}/auth/v1/user`, () => {
     if (!authenticated) {
       return HttpResponse.json(

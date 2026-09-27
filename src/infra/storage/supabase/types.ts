@@ -1,12 +1,6 @@
 import type { supabase } from '../../../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
-export interface SchemaVerificationResult {
-  hasAllColumns: boolean;
-  missingColumns: string[];
-  error?: string;
-}
-
 export type SchemaCapabilityState = 'missing' | 'available';
 
 export type SupabaseClient = NonNullable<typeof supabase>;
@@ -30,10 +24,6 @@ export interface SupabaseStorageContext {
     baseDelay?: number,
   ): Promise<T>;
 
-  verifySchemaColumns(
-    tableName: string,
-    requiredColumns: string[],
-  ): Promise<SchemaVerificationResult>;
   isSchemaCapabilityMissing(tableName: string, capabilityName: string): boolean;
   markSchemaCapabilityMissing(tableName: string, capabilityName: string): void;
   markSchemaCapabilityAvailable(

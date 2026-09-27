@@ -699,7 +699,10 @@ describe('createStartChainHandler', () => {
       [group],
       group.id,
     );
-    expect(safelySaveChains).toHaveBeenCalledWith([incremented]);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      [incremented],
+      expect.any(Array),
+    );
     expect(systemNotificationService.notifyTaskCompleted).toHaveBeenCalledWith(
       incremented.name,
       incremented.totalCompletions,

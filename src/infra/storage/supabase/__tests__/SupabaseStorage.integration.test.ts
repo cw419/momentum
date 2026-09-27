@@ -65,7 +65,7 @@ describe('SupabaseStorage HTTP boundary', () => {
   });
 
   it('runs unauthenticated reads and failures through production auth logic', async () => {
-    await expect(storage.getChains()).resolves.toEqual([]);
+    await expect(storage.getChains()).rejects.toThrow();
     await expect(storage.softDeleteChain('missing')).rejects.toThrow(
       'User not authenticated',
     );
@@ -97,7 +97,7 @@ describe('SupabaseStorage HTTP boundary', () => {
     );
   });
 
-  it('upserts idempotently and saveChains removes rows absent from replacement', async () => {
+  it('upserts idempotently and preserves rows absent from a save', async () => {
     await authenticate();
     await storage.saveChains([
       createUnitChain({ id: 'keep', name: 'Before' }),
@@ -109,8 +109,30 @@ describe('SupabaseStorage HTTP boundary', () => {
     await storage.saveChains([createUnitChain({ id: 'keep', name: 'Final' })]);
 
     const loaded = await storage.getChains();
-    expect(loaded).toHaveLength(1);
-    expect(loaded[0]).toMatchObject({ id: 'keep', name: 'Final' });
+    expect(loaded).toHaveLength(2);
+    expect(loaded.find((chain) => chain.id === 'keep')).toMatchObject({
+      name: 'Final',
+    });
+  });
+
+  it('sends an edit through the RPC without resetting newer completion counters', async () => {
+    await authenticate();
+    const before = createUnitChain({
+      id: 'edited',
+      name: 'Before',
+      totalCompletions: 1,
+    });
+    await storage.saveChains([
+      { ...before, totalCompletions: 2 },
+      createUnitChain({ id: 'other-device' }),
+    ]);
+    await storage.applyChainChanges([before], [{ ...before, name: 'After' }]);
+    const rows = await storage.getChains();
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.id === before.id)).toMatchObject({
+      name: 'After',
+      totalCompletions: 2,
+    });
   });
 
   it('soft-deletes, restores, and permanently deletes only the target chain', async () => {
@@ -169,7 +191,7 @@ describe('SupabaseStorage HTTP boundary', () => {
     expect(loaded[0].expiresAt).toEqual(new Date('2026-04-01T09:00:00.000Z'));
   });
 
-  it('appends history in query order and saveCompletionHistory replaces it', async () => {
+  it('imports history without replacing existing records', async () => {
     await authenticate();
     await storage.appendCompletionHistory(
       historyRecord('older', '2026-04-01T10:00:00.000Z'),
@@ -192,16 +214,20 @@ describe('SupabaseStorage HTTP boundary', () => {
       historyRecord('replacement', '2026-04-03T10:00:00.000Z'),
     ]);
     loaded = await storage.getCompletionHistory();
-    expect(loaded.map((record) => record.chainId)).toEqual(['replacement']);
+    expect(loaded.map((record) => record.chainId)).toEqual([
+      'replacement',
+      'newer',
+      'older',
+    ]);
   });
 
   it('propagates a network transport failure from the write boundary', async () => {
     await authenticate();
-    failSupabaseTransportRequests('GET', 'chains');
+    failSupabaseTransportRequests('POST', 'chains');
 
     await expect(
       storage.saveChains([createUnitChain({ id: 'unwritten' })]),
-    ).rejects.toThrow('Failed to query existing chains');
+    ).rejects.toThrow('Failed to save chains');
     await expect(storage.getChains()).resolves.toEqual([]);
   });
 });

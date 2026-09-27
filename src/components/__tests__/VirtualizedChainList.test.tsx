@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChainTreeNode, ScheduledSession } from '../../types';
 import { VirtualizedChainList } from '../VirtualizedChainList';
@@ -184,89 +184,19 @@ describe('VirtualizedChainList', () => {
     expect(getScheduledSession).toHaveBeenCalledWith('unit-1');
   });
 
-  it('renders virtual list for large sets, uses next unit id for groups, and handles scroll updates', async () => {
-    devFlag.value = true;
-    const group = createChainNode('group-a', 'group');
-    const units = Array.from({ length: 24 }, (_, idx) =>
-      createChainNode(`unit-${idx}`, 'unit'),
+  it('keeps variable-height cards in document flow for large lists', () => {
+    const chains = Array.from({ length: 30 }, (_, index) =>
+      createChainNode(`unit-${index}`, 'unit'),
     );
-    const all = [group, ...units];
-
-    getNextUnitInGroupMock.mockImplementation((node: { id: string }) => {
-      if (node.id === 'group-a') return { id: 'unit-next' };
-      return undefined;
-    });
-    const getScheduledSession = vi.fn((chainId: string) =>
-      chainId === 'unit-next'
-        ? ({
-            chainId,
-            scheduledAt: new Date(),
-            expiresAt: new Date(),
-            auxiliarySignal: 'x',
-          } as ScheduledSession)
-        : undefined,
-    );
-
-    const { container } = renderList({
-      topLevelChains: all,
-      getScheduledSession,
-    });
-
+    renderList({ topLevelChains: chains });
     const list = screen.getByRole('list', { name: 'Task chains list' });
-    expect(list).toHaveAttribute('id', 'chain-list-container');
-    expect(screen.getByText(/Virtual:/)).toBeInTheDocument();
-    expect(getScheduledSession).toHaveBeenCalledWith('unit-next');
-
-    const before = container.querySelectorAll(
-      '[data-testid^="chain-card-"],[data-testid^="group-card-"]',
-    ).length;
-    expect(before).toBeGreaterThan(0);
-    expect(before).toBeLessThan(all.length);
-
-    fireEvent.scroll(list, { target: { scrollTop: 560 } });
-    await waitFor(() => {
-      const transformedLayer = container.querySelector(
-        'div.absolute.top-0.left-0.right-0',
-      );
-      expect(transformedLayer).toHaveStyle({ transform: 'translateY(560px)' });
+    expect(screen.getAllByRole('listitem')).toHaveLength(30);
+    expect(list).not.toHaveClass('overflow-auto');
+    expect(screen.getAllByRole('listitem')[0]).toHaveStyle({
+      contentVisibility: 'auto',
     });
-  });
-
-  it('updates visible window when viewport width changes across breakpoints', async () => {
-    const chains = Array.from({ length: 20 }, (_, idx) =>
-      createChainNode(`unit-r-${idx}`, 'unit'),
-    );
-    getNextUnitInGroupMock.mockReturnValue(undefined);
-
-    Object.defineProperty(window, 'innerWidth', {
-      configurable: true,
-      writable: true,
-      value: 1000,
-    });
-    const { container } = renderList({ topLevelChains: chains });
-    expect(screen.queryByText(/Virtual:/)).not.toBeInTheDocument();
-
-    const countRendered = () =>
-      container.querySelectorAll(
-        '[data-testid^="chain-card-"],[data-testid^="group-card-"]',
-      ).length;
-
-    const initialCount = countRendered();
-
-    Object.defineProperty(window, 'innerWidth', {
-      configurable: true,
-      writable: true,
-      value: 500,
-    });
-    fireEvent(window, new Event('resize'));
-    await waitFor(() => expect(countRendered()).toBeLessThan(initialCount));
-
-    Object.defineProperty(window, 'innerWidth', {
-      configurable: true,
-      writable: true,
-      value: 1400,
-    });
-    fireEvent(window, new Event('resize'));
-    await waitFor(() => expect(countRendered()).toBeGreaterThan(initialCount));
+    fireEvent.scroll(list, { target: { scrollTop: 840 } });
+    expect(screen.getByTestId('chain-card-unit-0')).toBeInTheDocument();
+    expect(screen.getByTestId('chain-card-unit-29')).toBeInTheDocument();
   });
 });

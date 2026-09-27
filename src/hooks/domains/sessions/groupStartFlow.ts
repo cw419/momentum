@@ -112,7 +112,7 @@ export function createGroupStartFlow({
     }
 
     try {
-      await safelySaveChains(updatedChains);
+      await safelySaveChains(updatedChains, readState().chains);
       queryOptimizer.onDataChange('chains');
       setState((prev) => ({
         ...prev,

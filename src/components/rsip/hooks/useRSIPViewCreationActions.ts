@@ -64,12 +64,43 @@ export function useRSIPViewCreationActions({
     onCreateNodes,
   } = props;
   const nodeCreationInFlightRef = useRef(false);
+  const pendingCreationRef = useRef<{
+    signature: string;
+    nodes: RSIPNode[];
+    meta: RSIPMeta;
+  }>();
   const groupCreationInFlightRef = useRef(false);
   const metaSaveQueueRef = useRef<Promise<void>>(Promise.resolve());
   const latestMetaRef = useRef(meta);
   useEffect(() => {
     latestMetaRef.current = meta;
   }, [meta]);
+
+  const persistAtomicCreation = useCallback(
+    async (createdNodes: RSIPNode[]) => {
+      if (!onCreateNodes) return;
+      const signature = JSON.stringify(
+        createdNodes.map(({ id, createdAt, sortOrder, ...draft }) => draft),
+      );
+      if (pendingCreationRef.current?.signature !== signature) {
+        const now = createdNodes[0].createdAt;
+        pendingCreationRef.current = {
+          signature,
+          nodes: createdNodes,
+          meta: {
+            ...meta,
+            lastAddedAt: now,
+            currentRunNumber: meta.currentRunNumber ?? 1,
+            currentRunStartedAt: meta.currentRunStartedAt ?? now,
+          },
+        };
+      }
+      const pending = pendingCreationRef.current;
+      await onCreateNodes(pending.nodes, pending.meta);
+      pendingCreationRef.current = undefined;
+    },
+    [meta, onCreateNodes],
+  );
 
   const enqueueMetaUpdate = useCallback(
     (update: (current: RSIPMeta) => RSIPMeta) => {
@@ -213,13 +244,7 @@ export function useRSIPViewCreationActions({
     nodeCreationInFlightRef.current = true;
     try {
       if (onCreateNodes) {
-        const now = new Date();
-        await onCreateNodes([newNode], {
-          ...meta,
-          lastAddedAt: now,
-          currentRunNumber: meta.currentRunNumber ?? 1,
-          currentRunStartedAt: meta.currentRunStartedAt ?? now,
-        });
+        await persistAtomicCreation([newNode]);
         setTitle('');
         setRule('');
         return;
@@ -242,6 +267,7 @@ export function useRSIPViewCreationActions({
     createType,
     createUseTimer,
     enqueueMetaUpdate,
+    persistAtomicCreation,
     nodes,
     onSaveNodes,
     onCreateNodes,
@@ -313,13 +339,15 @@ export function useRSIPViewCreationActions({
 
     nodeCreationInFlightRef.current = true;
     try {
-      await onSaveNodes([...nodes, ...newNodes]);
+      if (onCreateNodes) await persistAtomicCreation(newNodes);
+      else await onSaveNodes([...nodes, ...newNodes]);
       setSplitItems([]);
       setSplitGoal('');
-      await enqueueMetaUpdate((current) => ({
-        ...current,
-        lastAddedAt: new Date(),
-      }));
+      if (!onCreateNodes)
+        await enqueueMetaUpdate((current) => ({
+          ...current,
+          lastAddedAt: new Date(),
+        }));
     } finally {
       nodeCreationInFlightRef.current = false;
     }
@@ -328,6 +356,8 @@ export function useRSIPViewCreationActions({
     createEmoji,
     createType,
     enqueueMetaUpdate,
+    persistAtomicCreation,
+    onCreateNodes,
     nodes,
     onSaveNodes,
     selectedGroupId,

@@ -1,13 +1,17 @@
-import type { TaskTimeStats } from '../../../types';
+import type { CompletionHistory, TaskTimeStats } from '../../../types';
 import type { SupabaseStorageContext } from './types';
 import { getCompletionHistory } from './history';
 
 export async function getTaskTimeStats(
   ctx: SupabaseStorageContext,
 ): Promise<TaskTimeStats[]> {
-  const history = (await getCompletionHistory(ctx)).filter(
-    (record) => record.wasSuccessful,
-  );
+  return projectTaskTimeStats(await getCompletionHistory(ctx));
+}
+
+export function projectTaskTimeStats(
+  records: CompletionHistory[],
+): TaskTimeStats[] {
+  const history = records.filter((record) => record.wasSuccessful);
   const stats = new Map<string, TaskTimeStats>();
   for (const record of history) {
     const duration = record.actualDuration ?? record.duration;

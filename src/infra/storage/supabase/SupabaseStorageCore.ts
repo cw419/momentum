@@ -9,24 +9,21 @@ import {
   type StorageCapabilityProvider,
 } from '../../../storage/ports';
 import { retryOperation, retryWithAuth } from './retry';
-import type {
-  SchemaCapabilityState,
-  SchemaVerificationResult,
-  SupabaseStorageContext,
-} from './types';
+import type { SchemaCapabilityState, SupabaseStorageContext } from './types';
 
 export abstract class SupabaseStorageCore implements StorageCapabilityProvider {
   readonly kind = 'supabase' as const;
   readonly capabilities = SUPABASE_STORAGE_CAPABILITIES;
-  private schemaCache = new Map<string, SchemaVerificationResult>();
-  private sessionSchemaVerified = new Set<string>();
   private schemaCapabilityCache = new Map<string, SchemaCapabilityState>();
   private pendingRequests = new Map<string, Promise<unknown>>();
 
-  protected deduplicatedRequest<T>(
+  protected async deduplicatedRequest<T>(
     key: string,
     request: () => Promise<T>,
   ): Promise<T> {
+    const user = await this.ctx.getCurrentUser();
+    if (!user) throw new Error('User not authenticated');
+    key = `${user.id}:${key}`;
     const existing = this.pendingRequests.get(key);
     if (existing) return existing as Promise<T>;
 
@@ -42,48 +39,49 @@ export abstract class SupabaseStorageCore implements StorageCapabilityProvider {
     return supabase;
   }
 
-  subscribeToChanges(callback: () => void): () => void {
-    const client = this.getClient();
-    const channel = client
-      .channel(`account-sync-${crypto.randomUUID()}`)
-      .on('postgres_changes', { event: '*', schema: 'public' }, callback)
-      .subscribe((status) => {
-        if (status === 'SUBSCRIBED') callback();
-      });
+  private changeListeners = new Map<
+    (table?: string) => void,
+    readonly string[] | undefined
+  >();
+  private changeChannel:
+    | ReturnType<NonNullable<typeof supabase>['channel']>
+    | undefined;
+
+  subscribeToChanges(
+    callback: (table?: string) => void,
+    tables?: readonly string[],
+  ): () => void {
+    this.changeListeners.set(callback, tables);
+    if (!this.changeChannel) {
+      this.changeChannel = this.getClient()
+        .channel(`account-sync-${crypto.randomUUID()}`)
+        .on('postgres_changes', { event: '*', schema: 'public' }, (payload) => {
+          for (const [listener, watched] of this.changeListeners) {
+            if (!watched || watched.includes(payload.table))
+              listener(payload.table);
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') {
+            for (const listener of this.changeListeners.keys()) listener();
+          }
+        });
+    }
     return () => {
-      void client.removeChannel(channel);
+      this.changeListeners.delete(callback);
+      if (!this.changeListeners.size && this.changeChannel) {
+        void this.getClient().removeChannel(this.changeChannel);
+        this.changeChannel = undefined;
+      }
     };
   }
 
   clearSchemaCache(): void {
-    this.schemaCache.clear();
-    this.sessionSchemaVerified.clear();
     this.schemaCapabilityCache.clear();
   }
 
   clearCache(): void {
     this.clearSchemaCache();
-  }
-
-  async verifySchemaColumns(
-    tableName: string,
-    requiredColumns: string[],
-  ): Promise<SchemaVerificationResult> {
-    const cacheKey = `${tableName}:${requiredColumns.join(',')}`;
-    if (this.sessionSchemaVerified.has(cacheKey)) {
-      const cached = this.schemaCache.get(cacheKey);
-      if (cached) return cached;
-    }
-
-    const result: SchemaVerificationResult = {
-      hasAllColumns: true,
-      missingColumns: [],
-      error:
-        'Schema verification skipped to prevent information_schema access issues',
-    };
-    this.schemaCache.set(cacheKey, result);
-    this.sessionSchemaVerified.add(cacheKey);
-    return result;
   }
 
   private getSchemaCapabilityKey(
@@ -140,8 +138,6 @@ export abstract class SupabaseStorageCore implements StorageCapabilityProvider {
         maxRetries,
         baseDelay,
       ),
-    verifySchemaColumns: (tableName, requiredColumns) =>
-      this.verifySchemaColumns(tableName, requiredColumns),
     isSchemaCapabilityMissing: (tableName, capabilityName) =>
       this.isSchemaCapabilityMissing(tableName, capabilityName),
     markSchemaCapabilityMissing: (tableName, capabilityName) =>

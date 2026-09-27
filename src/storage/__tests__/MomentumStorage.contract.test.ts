@@ -268,7 +268,7 @@ describe('MomentumStorage contract [localStorageAdapter]', () => {
   });
 
   describe('HistoryStore', () => {
-    it('appends in insertion order, hydrates dates, and replaces history', async () => {
+    it('appends in insertion order, hydrates dates, and imports without replacing history', async () => {
       await expect(storage.getCompletionHistory()).resolves.toEqual([]);
 
       await storage.appendCompletionHistory(makeHistory('first', JAN_1));
@@ -285,12 +285,15 @@ describe('MomentumStorage contract [localStorageAdapter]', () => {
 
       await storage.saveCompletionHistory([makeHistory('replacement', JAN_3)]);
       loaded = await storage.getCompletionHistory();
-      expect(loaded).toEqual([
-        expect.objectContaining({
-          chainId: 'replacement',
-          completedAt: JAN_3,
-        }),
-      ]);
+      expect(loaded).toHaveLength(3);
+      expect(loaded).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            chainId: 'replacement',
+            completedAt: JAN_3,
+          }),
+        ]),
+      );
     });
   });
 

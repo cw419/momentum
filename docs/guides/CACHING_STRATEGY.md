@@ -167,31 +167,9 @@ const result = await enhancedRuleValidationService.preValidateRuleUsage(
 
 **File:** `src/services/EnhancedDuplicationHandler.ts`
 
-Caches duplication check results for rule name validation.
-
-#### Configuration
-
-| Parameter   | Value                  | Description                  |
-| ----------- | ---------------------- | ---------------------------- |
-| `CACHE_TTL` | 2 minutes (120,000 ms) | Shorter TTL for real-time UX |
-
-#### Cache Key Pattern
-
-```
-{name}_{excludeId || 'new'}
-```
-
-Example: `Emergency Call_rule_456`
-
-#### Invalidation
-
-```typescript
-// Clear after rule creation/modification
-enhancedDuplicationHandler.clearCache();
-
-// Cleanup expired entries
-enhancedDuplicationHandler.cleanupExpiredCache();
-```
+Duplication checks read the current rules on every call. A name-only TTL cache could
+retain a conflict after a rule was removed or after the account changed; it has been
+removed. There is no duplication-result cache to invalidate or periodically clean.
 
 ---
 
@@ -528,7 +506,6 @@ import { logger } from '../utils/logger';
 | -------------------- | ---------------------------------- | ---------- | ------------------- |
 | `exceptionRuleCache` | `exceptionRuleCache.ts`            | 5 min      | Rule data caching   |
 | `validationCache`    | `EnhancedRuleValidationService.ts` | 5 min      | Validation results  |
-| `checkCache`         | `EnhancedDuplicationHandler.ts`    | 2 min      | Name duplication    |
 | `queryOptimizer`     | `queryOptimizer.ts`                | 30 sec     | Query deduplication |
 | `ruleStateManager`   | `RuleStateManager.ts`              | 10 min     | Optimistic updates  |
 | `localPreferences`   | `localPreferences.ts`              | Persistent | UI state recovery   |

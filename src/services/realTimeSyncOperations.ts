@@ -89,15 +89,3 @@ export async function permanentlyDeleteChainsWithSync(
   }
   return loadAndSyncChains(storage, 'delete', sync);
 }
-
-export async function saveChainsWithSync(
-  storage: MomentumStorage,
-  chains: Chain[],
-  sync: SyncChains,
-): Promise<Chain[]> {
-  logger.debug('REALTIME_SYNC', 'Starting save operation', {
-    chainCount: chains.length,
-  });
-  await storage.saveChains(chains);
-  return loadAndSyncChains(storage, 'update', sync);
-}

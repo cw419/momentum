@@ -1,4 +1,3 @@
-import { toError } from '../../../../utils/errorMessage';
 import { logger } from '../../../../utils/logger';
 import type { SupabaseStorageContext } from '../types';
 import { findChainAndChildren } from './internal';
@@ -22,29 +21,16 @@ export async function softDeleteChain(
   const user = await ctx.getCurrentUser();
   if (!user) throw new Error('User not authenticated');
   const chains = findChainAndChildren(chainId, await getChains(ctx));
-  try {
-    const { error } = await ctx
-      .getClient()
-      .from('chains')
-      .update({ deleted_at: new Date().toISOString() })
-      .in(
-        'id',
-        chains.map((chain) => chain.id),
-      )
-      .eq('user_id', user.id);
-    if (!error) return;
-    if (!isMissingDeletedAt(error)) {
-      throw new Error(`Soft delete chain failed: ${error.message}`);
-    }
-  } catch (error) {
-    const normalized = toError(error);
-    if (!isMissingDeletedAt(normalized)) throw normalized;
-  }
-  logger.warn(
-    'SUPABASE_STORAGE',
-    'Database does not support soft delete; falling back to permanent delete',
-  );
-  await permanentlyDeleteChain(ctx, chainId);
+  const { error } = await ctx
+    .getClient()
+    .from('chains')
+    .update({ deleted_at: new Date().toISOString() })
+    .in(
+      'id',
+      chains.map((chain) => chain.id),
+    )
+    .eq('user_id', user.id);
+  if (error) throw new Error(`Soft delete chain failed: ${error.message}`);
 }
 
 export async function restoreChain(

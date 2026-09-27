@@ -1,4 +1,4 @@
-﻿import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type {
   ActiveSession,
   AppState,
@@ -98,7 +98,7 @@ export function createStartChainHandler({
   }
 
   function persistChains(chainId: string, chains: AppState['chains']): void {
-    safelySaveChains(chains).catch((error) => {
+    safelySaveChains(chains, readState().chains).catch((error) => {
       queryOptimizer.onDataChange('chains');
       logger.error(
         'SESSIONS',

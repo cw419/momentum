@@ -1,6 +1,21 @@
 # 应用数据库迁移
 
-为了使回收箱功能正常工作，你需要在 Supabase 数据库中应用最新的迁移。
+发布新客户端前，先将目标 Supabase 数据库迁移到对应版本。
+
+## 2026-09-26 事务写入与结算结果
+
+在已应用此前迁移的数据库中，按顺序执行：
+
+1. `supabase/migrations/20260926000000_apply_chain_changes.sql`
+2. `supabase/migrations/20260926001000_session_completion_result.sql`
+
+第一项新增按字段比较并写入的批量命令；第二项返回服务端实际结算结果。
+两项都是新增函数，旧客户端仍可运行。新客户端依赖这些函数，必须在迁移成功后发布；
+缺少函数时会明确报错，不会回退为全表保存。RSIP 原子操作同时要求此前的
+`20260716000000_add_atomic_rsip_intents.sql` 已应用。
+
+可先运行 `npm run test:cloud-transactions` 在临时 PostgreSQL 容器中验证事务、
+账号隔离和结算重试。该命令需要 Docker，不会连接线上数据库，也不会自动部署迁移。
 
 ## 2026-02-11 QA 热修复（Netlify 线上库 schema 漂移）
 

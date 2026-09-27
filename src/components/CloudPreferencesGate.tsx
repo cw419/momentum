@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import type { MomentumStorage } from './MomentumStorage';
+import type { SessionStore, UserSettingsGateway } from '../storage/ports';
 import {
   connectPreferences,
   refreshPreferences,
@@ -11,7 +11,8 @@ export function CloudPreferencesGate({
   storage,
   children,
 }: {
-  storage: MomentumStorage;
+  storage: Pick<UserSettingsGateway, 'getPreferences' | 'writePreference'> &
+    Pick<SessionStore, 'subscribeToChanges'>;
   children: ReactNode;
 }) {
   const [ready, setReady] = useState(false);
@@ -46,7 +47,9 @@ export function CloudPreferencesGate({
           return;
         }
         disconnect = cleanup;
-        unsubscribe = storage.subscribeToChanges?.(refresh);
+        unsubscribe = storage.subscribeToChanges?.(refresh, [
+          'account_preferences',
+        ]);
         setReady(true);
       })
       .catch(() => {

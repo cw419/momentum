@@ -45,7 +45,7 @@ export function useRulesDomain({
     updatedChains: AppState['chains'],
     context: string,
   ) => {
-    safelySaveChains(updatedChains).catch((error) => {
+    safelySaveChains(updatedChains, readState().chains).catch((error) => {
       queryOptimizer.onDataChange('chains');
       logger.error('RULES_DOMAIN', context, { chainId }, toError(error));
     });

@@ -12,7 +12,11 @@ const UUID_2 = '00000000-0000-4000-8000-000000000002';
 
 type CreationProps = Pick<
   RSIPViewProps,
-  'onSaveMeta' | 'onSaveNodes' | 'onSaveGroups' | 'onCreateGroup'
+  | 'onSaveMeta'
+  | 'onSaveNodes'
+  | 'onSaveGroups'
+  | 'onCreateGroup'
+  | 'onCreateNodes'
 >;
 
 function createProps(overrides: Partial<CreationProps> = {}): CreationProps {
@@ -658,6 +662,34 @@ describe('useRSIPViewCreationActions', () => {
     await expect(result.current.handleSubmitSplit()).rejects.toBe(failure);
     expect(setSplitItems).toHaveBeenCalledWith([]);
     expect(setSplitGoal).toHaveBeenCalledWith('');
+  });
+
+  it('commits split nodes with metadata atomically and reuses identities after a lost response', async () => {
+    const failure = new Error('response lost');
+    const onCreateNodes = vi
+      .fn()
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce(undefined);
+    const { result, props, state } = renderCreationActions(
+      {
+        splitGoal: 'Goal',
+        setSplitItems: vi.fn(),
+        splitItems: [
+          { id: 'first', title: 'First', rule: 'Rule', isPassive: false },
+          { id: 'second', title: 'Second', rule: 'Rule', isPassive: false },
+        ],
+      },
+      { onCreateNodes },
+    );
+    await expect(result.current.handleSubmitSplit()).rejects.toBe(failure);
+    expect(state.setSplitItems).not.toHaveBeenCalled();
+    vi.setSystemTime(new Date(NOW.getTime() + 1000));
+    await result.current.handleSubmitSplit();
+    expect(onCreateNodes.mock.calls[1]).toEqual(onCreateNodes.mock.calls[0]);
+    expect(onCreateNodes.mock.calls[0][0]).toHaveLength(2);
+    expect(props.onSaveNodes).not.toHaveBeenCalled();
+    expect(props.onSaveMeta).not.toHaveBeenCalled();
+    expect(state.setSplitItems).toHaveBeenCalledWith([]);
   });
 
   it('delegates group creation with normalized input and selects the saved group', async () => {

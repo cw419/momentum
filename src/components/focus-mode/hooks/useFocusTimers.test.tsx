@@ -78,6 +78,37 @@ describe('useFocusTimers', () => {
     vi.useRealTimers();
   });
 
+  it('does not repeat completion feedback when a cloud refresh rehydrates the same start date', async () => {
+    const session = createSession({
+      startedAt: new Date(NOW.getTime() - 180_000),
+    });
+    const chain = createChain();
+    const storage = createLocalStorageMock();
+    const onTimeUp = vi.fn();
+    const { rerender } = renderHook(
+      ({ current }) =>
+        useFocusTimers({
+          session: current,
+          chain,
+          isDurationless: false,
+          storage,
+          onTimeUp,
+        }),
+      { wrapper, initialProps: { current: session } },
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(onTimeUp).toHaveBeenCalledTimes(1);
+    rerender({
+      current: { ...session, startedAt: new Date(session.startedAt) },
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(onTimeUp).toHaveBeenCalledTimes(1);
+  });
+
   it('counts down from wall-clock time after subtracting prior pauses', async () => {
     const session = createSession({
       startedAt: new Date(NOW.getTime() - 30_000),

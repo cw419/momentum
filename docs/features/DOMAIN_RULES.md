@@ -251,18 +251,18 @@ class EnhancedExceptionRuleException extends ExceptionRuleException {
 
 ### 错误分类处理
 
-| 类别     | 错误类型                                      | 处理策略           |
-| -------- | --------------------------------------------- | ------------------ |
-| 用户错误 | VALIDATION_ERROR, DUPLICATE_RULE_NAME         | 显示提示，引导修正 |
-| 系统错误 | STORAGE_ERROR, OPERATION_TIMEOUT              | 重试，降级处理     |
-| 数据错误 | DATA_INTEGRITY_ERROR, RULE_STATE_INCONSISTENT | 自动修复           |
-| 网络错误 | NETWORK_ERROR                                 | 重试，离线模式     |
+| 类别     | 错误类型                                      | 处理策略                 |
+| -------- | --------------------------------------------- | ------------------------ |
+| 用户错误 | VALIDATION_ERROR, DUPLICATE_RULE_NAME         | 显示提示，引导修正       |
+| 系统错误 | STORAGE_ERROR, OPERATION_TIMEOUT              | 显示错误，由用户重试     |
+| 数据错误 | DATA_INTEGRITY_ERROR, RULE_STATE_INCONSISTENT | 显式维护操作             |
+| 网络错误 | NETWORK_ERROR                                 | 保留状态，连接恢复后重试 |
 
 ---
 
 ## 数据完整性
 
-### 自动检查项
+### 维护检查项
 
 | 检查项       | 说明                        | 自动修复 |
 | ------------ | --------------------------- | :------: |
@@ -291,7 +291,7 @@ if (report.issues.length > 0) {
 | 缓存     | TTL    | 说明                 |
 | -------- | ------ | -------------------- |
 | 验证结果 | 5 分钟 | 规则可用性预检结果   |
-| 重复检查 | 2 分钟 | 名称重复检测结果     |
+| 重复检查 | 无缓存 | 每次使用当前规则列表 |
 | 规则列表 | 请求级 | 避免同一请求多次读取 |
 
 ### 缓存清理
@@ -299,7 +299,6 @@ if (report.issues.length > 0) {
 ```typescript
 // 清理过期缓存
 enhancedRuleValidationService.cleanupExpiredCache();
-enhancedDuplicationHandler.cleanupExpiredCache();
 ```
 
 ---
@@ -354,41 +353,16 @@ const result = await exceptionRuleManager.createRule(
 
 ---
 
-## 性能指标
-
-### v2.0 改进
-
-| 指标       | 改进前 | 改进后 |
-| ---------- | ------ | ------ |
-| 规则验证   | 500ms  | 200ms  |
-| 重复检查   | 300ms  | 100ms  |
-| 错误恢复   | 1000ms | 500ms  |
-| 创建失败率 | 15%    | 2%     |
-| 验证错误率 | 10%    | 1%     |
-
----
-
 ## 初始化流程
 
 ExceptionRuleManager 在首次使用时自动初始化：
 
 ```typescript
 async initialize(): Promise<void> {
-  // 1. 运行数据完整性检查
-  const report = await dataIntegrityChecker.checkRuleDataIntegrity();
-
-  // 2. 自动修复可修复的问题
-  if (report.issues.length > 0) {
-    const fixable = report.issues.filter(i => i.autoFixable);
-    await dataIntegrityChecker.autoFixIssues(fixable);
-  }
-
-  // 3. 同步规则状态
-  await ruleStateManager.syncRuleStates();
-
-  // 4. 清理过期缓存
-  enhancedRuleValidationService.cleanupExpiredCache();
-  enhancedDuplicationHandler.cleanupExpiredCache();
+  if (this.initialized) return;
+  ruleExportImportService.setRuleUpdater(ruleMaintenanceService);
+  ruleExportImportService.setRuleCreator(ruleCreator);
+  this.initialized = true;
 }
 ```
 
@@ -411,6 +385,17 @@ async initialize(): Promise<void> {
 - 存储格式保持 JSON 兼容
 
 ---
+
+## 选择与应用的主流程（2026-09-26）
+
+选择器查询当前链条的有效规则及有效全局规则，再按暂停/提前完成类型过滤。空结果
+保持为空，读取失败显示错误，二者都不会自动创建默认规则。移除对链条 ID 单独缓存
+规则结果的逻辑，防止不同操作类型复用错误结果。
+
+专注界面创建的规则明确绑定当前链条。暂停流程先验证规则，再等待实际暂停成功，
+随后记录使用并关闭选择流程。提前完成只打开完成确认窗口，不宣称任务已完成。
+同一流程的重复点击被合并；错误直接反馈，不自动进入多层恢复策略或宣称恢复成功。
+管理器初始化只建立服务依赖，完整性检查和修复留给显式维护入口。
 
 ## 相关文档
 

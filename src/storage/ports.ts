@@ -36,6 +36,8 @@ import type {
 export interface ChainStore {
   getChains(): Promise<Chain[]>;
   saveChains(chains: Chain[]): Promise<void>;
+  /** Apply changed fields only. Omitted chains are never deleted. */
+  applyChainChanges(previous: Chain[], next: Chain[]): Promise<void>;
   upsertChain(chain: Chain): Promise<void>;
   getActiveChains(): Promise<Chain[]>;
   getDeletedChains(): Promise<DeletedChain[]>;
@@ -61,12 +63,19 @@ export interface SessionStore {
     successful: boolean,
     description?: string,
     notes?: string,
-  ): Promise<void>;
+  ): Promise<{
+    record: CompletionHistory;
+    completedGroupId?: string;
+    newlyCompleted: boolean;
+  } | null>;
   scheduleSessionResume?(
     session: ActiveSession,
     resumeAt: Date | null,
   ): Promise<void>;
-  subscribeToChanges?(callback: () => void): () => void;
+  subscribeToChanges?(
+    callback: (table?: string) => void,
+    tables?: readonly string[],
+  ): () => void;
 
   getScheduledSessions(): Promise<ScheduledSession[]>;
   saveScheduledSessions(sessions: ScheduledSession[]): Promise<void>;
@@ -87,6 +96,9 @@ export interface HistoryStore {
 }
 
 export interface RsipStore {
+  archiveRSIPNodesAndRemove?(
+    nodeIds: string[],
+  ): Promise<{ nodes: RSIPNode[]; library: RSIPLibraryEntry[] }>;
   createRSIPNodesWithMeta?(nodes: RSIPNode[], meta: RSIPMeta): Promise<void>;
   getRSIPNodes(): Promise<RSIPNode[]>;
   saveRSIPNodes(nodes: RSIPNode[]): Promise<void>;
@@ -117,7 +129,6 @@ export interface TaskTimeStatsStore {
 }
 
 export interface MaintenanceStore {
-  migrateCompletionHistoryForTiming(): Promise<void>;
   clearCache(): void;
 }
 

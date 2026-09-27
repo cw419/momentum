@@ -113,7 +113,7 @@ function createNewChain(params: {
 
 export type SafelySaveChains = (
   updatedActiveChains: Chain[],
-  retryCount?: number,
+  previousChains: Chain[],
 ) => Promise<void>;
 
 interface UseChainsDomainParams {
@@ -182,22 +182,6 @@ export function useChainsDomain({
     });
 
     try {
-      const allExistingChains = await storage.getChains();
-      logger.debug('CHAINS', 'Loaded existing chains (including deleted)', {
-        count: allExistingChains.length,
-      });
-
-      const activeChains = allExistingChains.filter(
-        (chain) => chain.deletedAt == null,
-      );
-      const deletedChains = allExistingChains.filter(
-        (chain) => chain.deletedAt != null,
-      );
-      logger.debug('CHAINS', 'Chain counts', {
-        active: activeChains.length,
-        deleted: deletedChains.length,
-      });
-
       let updatedActiveChains: Chain[];
       let createdChainId: string | null = null;
       const normalizedParentId = normalizeOptionalParentId(chainData.parentId);
@@ -255,7 +239,7 @@ export function useChainsDomain({
       }
 
       logger.debug('CHAINS', 'Saving chains');
-      await safelySaveChains(updatedActiveChains);
+      await safelySaveChains(updatedActiveChains, readState().chains);
       queryOptimizer.onDataChange('chains');
       logger.debug('CHAINS', 'Save succeeded; updating UI state');
 
@@ -341,7 +325,7 @@ export function useChainsDomain({
         ? { ...candidate, goalCompletedAt: new Date() }
         : candidate,
     );
-    await safelySaveChains(updatedChains);
+    await safelySaveChains(updatedChains, readState().chains);
     setState((previous) => ({
       ...previous,
       chains: updatedChains,

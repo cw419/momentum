@@ -1,4 +1,4 @@
-﻿import type { Dispatch, SetStateAction } from 'react';
+import type { Dispatch, SetStateAction } from 'react';
 import type { AppState, CompletionHistory } from '../../../types';
 import type { MomentumStorage } from '../../../storage/MomentumStorage';
 import { hasStorageCapability } from '../../../storage/ports';
@@ -22,6 +22,8 @@ import {
 } from './completionState';
 import { toast } from '../../../utils/toast';
 import { setPlanItemStatus } from '../../../utils/dailyPlans';
+
+const pendingCloudCompletions = new WeakMap<MomentumStorage, Set<string>>();
 
 async function persistCompletionHistoryAndCleanupSupabase(
   storage: MomentumStorage,
@@ -96,7 +98,7 @@ export function createCompletionHandlers({
     updatedChains: AppState['chains'],
     context: string,
   ): void {
-    safelySaveChains(updatedChains).catch((error) => {
+    safelySaveChains(updatedChains, readState().chains).catch((error) => {
       queryOptimizer.onDataChange('chains');
       logger.error(
         'SESSIONS',
@@ -291,6 +293,39 @@ export function createCompletionHandlers({
     onNavigateToDashboard?.();
   };
 
+  function publishCloudCompletion(
+    result: NonNullable<
+      Awaited<ReturnType<NonNullable<MomentumStorage['finishSession']>>>
+    >,
+  ) {
+    if (result.newlyCompleted) {
+      emitPointsChanged();
+      const chain = readState().chains.find(
+        (item) => item.id === result.record.chainId,
+      );
+      if (chain) {
+        const { record } = result;
+        if (record.wasSuccessful) {
+          notifyTaskCompleted(chain.name, chain.currentStreak + 1);
+          onPetTaskCompleted?.(record.actualDuration ?? record.duration, true);
+        }
+        publishTaskLifecycleEvent({
+          type: record.wasSuccessful ? 'task_completed' : 'task_interrupted',
+          chainId: chain.id,
+          chainKind: chain.type === 'group' ? 'group' : 'unit',
+          occurredAt: record.completedAt,
+        });
+        if (result.completedGroupId)
+          publishTaskLifecycleEvent({
+            type: 'group_cycle_completed',
+            chainId: result.completedGroupId,
+            chainKind: 'group',
+            occurredAt: record.completedAt,
+          });
+      }
+    }
+  }
+
   const finishCloudSession = async (
     successful: boolean,
     description?: string,
@@ -298,8 +333,22 @@ export function createCompletionHandlers({
   ) => {
     const session = readState().activeSession;
     if (!session || !storage.finishSession) return;
+    const sessionKey =
+      session.id ?? `${session.chainId}:${session.startedAt.getTime()}`;
+    const pending = pendingCloudCompletions.get(storage) ?? new Set<string>();
+    pendingCloudCompletions.set(storage, pending);
+    if (pending.has(sessionKey)) return;
+    pending.add(sessionKey);
+    let settled = false;
     try {
-      await storage.finishSession(session, successful, description, notes);
+      const result = await storage.finishSession(
+        session,
+        successful,
+        description,
+        notes,
+      );
+      settled = true;
+      if (result) publishCloudCompletion(result);
       const [
         chains,
         dailyPlans,
@@ -327,23 +376,29 @@ export function createCompletionHandlers({
     } catch (error) {
       logger.error(
         'SESSIONS',
-        'Cloud settlement failed',
+        settled ? 'Cloud settlement refresh failed' : 'Cloud settlement failed',
         undefined,
         normalizeUnknownError(error),
       );
       toast.error(
-        tr(
-          '云端结算失败，请重试；任务状态将从云端恢复。',
-          'Cloud settlement failed. Please retry; session state will refresh from the cloud.',
-        ),
+        settled
+          ? tr(
+              '云端已完成结算，暂时无法刷新页面。恢复连接后将自动更新。',
+              'The cloud has settled this session. The view will update when the connection recovers.',
+            )
+          : tr(
+              '云端结算失败，请重试；任务状态将从云端恢复。',
+              'Cloud settlement failed. Please retry; session state will refresh from the cloud.',
+            ),
       );
+    } finally {
+      pending.delete(sessionKey);
     }
   };
 
   const handleCompleteSession = (description?: string, notes?: string) => {
     if (storage.finishSession) {
-      void finishCloudSession(true, description, notes);
-      return;
+      return finishCloudSession(true, description, notes);
     }
     completeSession(description, notes);
   };
@@ -353,16 +408,14 @@ export function createCompletionHandlers({
     actualDuration: number,
   ) => {
     if (storage.finishSession) {
-      void finishCloudSession(true);
-      return;
+      return finishCloudSession(true);
     }
     completeSession(undefined, undefined, { completedAt, actualDuration });
   };
 
   const handleInterruptSession = (reason?: string) => {
     if (storage.finishSession) {
-      void finishCloudSession(false, undefined, reason);
-      return;
+      return finishCloudSession(false, undefined, reason);
     }
     const currentState = readState();
     const activeSession = currentState.activeSession;

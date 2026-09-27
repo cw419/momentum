@@ -131,7 +131,10 @@ describe('createSchedulingHandlers', () => {
     expect(nextState.chains[0]).toBe(otherChain);
     expect(nextState.chainsRevision).toBe(10);
     expect(storage.setScheduledSession).toHaveBeenCalledWith(expectedSession);
-    expect(safelySaveChains).toHaveBeenCalledWith(nextState.chains);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      nextState.chains,
+      expect.any(Array),
+    );
     expect(queryOptimizer.onDataChange).toHaveBeenCalledWith('chains');
   });
 
@@ -276,7 +279,10 @@ describe('createSchedulingHandlers', () => {
       'Schedule completed',
     );
     expect(storage.removeScheduledSession).toHaveBeenCalledWith(targetChain.id);
-    expect(safelySaveChains).toHaveBeenCalledWith(nextState.chains);
+    expect(safelySaveChains).toHaveBeenCalledWith(
+      nextState.chains,
+      expect.any(Array),
+    );
     expect(completionTr).toHaveBeenCalledWith(
       '预约已完成',
       'Schedule completed',

@@ -19,10 +19,6 @@ import type {
   OverallUsageStats,
 } from '../../types';
 import { ExceptionRuleType } from '../../types';
-import { dataIntegrityChecker } from '../DataIntegrityChecker';
-import { ruleStateManager } from '../RuleStateManager';
-import { enhancedRuleValidationService } from '../EnhancedRuleValidationService';
-import { enhancedDuplicationHandler } from '../EnhancedDuplicationHandler';
 import { exceptionRuleStorage } from '../ExceptionRuleStorage';
 import { ruleClassificationService } from '../RuleClassificationService';
 import { ruleUsageTracker } from '../RuleUsageTracker';
@@ -31,8 +27,6 @@ import {
   getDuplicationReport,
   type DuplicationReport,
 } from '../duplication/duplicationDetection';
-import { logger } from '../../utils/logger';
-import { toError } from '../../utils/errorMessage';
 
 import {
   ruleCreator,
@@ -41,7 +35,6 @@ import {
   ruleMaintenanceService,
   type RuleCreationResult,
   type RealTimeCheckResult,
-  type OptimisticCreationResult,
   type RuleExecutionResult,
   type ImportResult,
   type ExportResult,
@@ -75,48 +68,9 @@ export class ExceptionRuleManager {
   async initialize(): Promise<void> {
     if (this.initialized) return;
 
-    try {
-      const integrityReport =
-        await dataIntegrityChecker.checkRuleDataIntegrity();
-
-      if (integrityReport.issues.length > 0) {
-        logger.warn('EXCEPTION_RULE_MANAGER', 'Data integrity issues found', {
-          summary: integrityReport.summary,
-        });
-
-        const autoFixableIssues = integrityReport.issues.filter(
-          (issue) => issue.autoFixable,
-        );
-        if (autoFixableIssues.length > 0) {
-          const fixResults =
-            await dataIntegrityChecker.autoFixIssues(autoFixableIssues);
-          const successCount = fixResults.filter((r) => r.success).length;
-          logger.info('EXCEPTION_RULE_MANAGER', 'Auto-fixed data issues', {
-            successCount,
-            total: autoFixableIssues.length,
-          });
-        }
-      }
-
-      await ruleStateManager.syncRuleStates();
-      enhancedRuleValidationService.cleanupExpiredCache();
-      enhancedDuplicationHandler.clearCache();
-
-      ruleExportImportService.setRuleUpdater(ruleMaintenanceService);
-      ruleExportImportService.setRuleCreator(ruleCreator);
-
-      this.initialized = true;
-      logger.info('EXCEPTION_RULE_MANAGER', 'Initialization completed');
-    } catch (error) {
-      const err = toError(error);
-      logger.error(
-        'EXCEPTION_RULE_MANAGER',
-        'Initialization failed',
-        undefined,
-        err,
-      );
-      throw error;
-    }
+    ruleExportImportService.setRuleUpdater(ruleMaintenanceService);
+    ruleExportImportService.setRuleCreator(ruleCreator);
+    this.initialized = true;
   }
 
   // ==================== Creation Methods ====================
@@ -139,14 +93,6 @@ export class ExceptionRuleManager {
   ): Promise<RuleCreationResult> {
     await this.initialize();
     return ruleCreator.createChainRule(chainId, name, type, description);
-  }
-
-  createRuleOptimistic(
-    name: string,
-    type: ExceptionRuleType,
-    description?: string,
-  ): OptimisticCreationResult {
-    return ruleCreator.createRuleOptimistic(name, type, description);
   }
 
   async checkRuleNameRealTime(

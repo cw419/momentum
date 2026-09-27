@@ -1,12 +1,27 @@
 import type { RsipStore } from '../../../storage/ports';
 import * as rsipApi from './rsip';
 import * as rsipIntentApi from './rsipIntents';
+import * as rsipAtomic from './rsipAtomic';
 import { SupabaseStorageData } from './SupabaseStorageData';
 
 export abstract class SupabaseStorageRsip
   extends SupabaseStorageData
   implements RsipStore
 {
+  createRSIPNodesWithMeta: NonNullable<RsipStore['createRSIPNodesWithMeta']> = (
+    nodes,
+    meta,
+  ) => rsipAtomic.createRSIPNodesWithMeta(this.ctx, nodes, meta);
+  archiveRSIPNodesAndRemove: NonNullable<
+    RsipStore['archiveRSIPNodesAndRemove']
+  > = async (ids) => {
+    await rsipAtomic.archiveRSIPNodesAndRemove(this.ctx, ids);
+    const [nodes, library] = await Promise.all([
+      this.getRSIPNodes(),
+      this.getRSIPPolicyLibrary(),
+    ]);
+    return { nodes, library };
+  };
   getRSIPNodes() {
     return this.deduplicatedRequest('getRSIPNodes', () =>
       rsipApi.getRSIPNodes(this.ctx),

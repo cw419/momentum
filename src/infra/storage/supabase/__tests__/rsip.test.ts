@@ -53,24 +53,20 @@ describe('rsip.ts', () => {
   });
 
   describe('getRSIPNodes', () => {
-    it('should return empty array when user is not authenticated', async () => {
+    it('should reject when user is not authenticated', async () => {
       const ctx = createMockContext({ user: null });
 
-      const result = await getRSIPNodes(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getRSIPNodes(ctx)).rejects.toThrow();
     });
 
-    it('should return empty array on error', async () => {
+    it('should reject on error', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('UNKNOWN', 'Database error'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getRSIPNodes(ctx);
-
-      expect(result).toEqual([]);
+      await expect(getRSIPNodes(ctx)).rejects.toThrow();
     });
 
     it('should return mapped RSIP nodes on success', async () => {
@@ -485,24 +481,20 @@ describe('rsip.ts', () => {
   });
 
   describe('getRSIPMeta', () => {
-    it('should return empty object when user is not authenticated', async () => {
+    it('should reject when user is not authenticated', async () => {
       const ctx = createMockContext({ user: null });
 
-      const result = await getRSIPMeta(ctx);
-
-      expect(result).toEqual({});
+      await expect(getRSIPMeta(ctx)).rejects.toThrow();
     });
 
-    it('should return empty object on error', async () => {
+    it('should reject on error', async () => {
       const queryBuilder = createMockQueryBuilder({
         data: null,
         error: createSupabaseError('UNKNOWN', 'Database error'),
       });
       const ctx = createMockContext({ queryBuilder });
 
-      const result = await getRSIPMeta(ctx);
-
-      expect(result).toEqual({});
+      await expect(getRSIPMeta(ctx)).rejects.toThrow();
     });
 
     it('should return empty object when no data exists', async () => {

@@ -136,7 +136,7 @@ export function useImportExportDomain({
       assertNoIdConflicts(currentChains, importedChains);
 
       const updatedChains = [...currentChains, ...importedChains];
-      await safelySaveChains(updatedChains);
+      await safelySaveChains(updatedChains, currentChains);
       queryOptimizer.onDataChange('chains');
 
       await persistImportedData({ storage, canUseAuth, options });

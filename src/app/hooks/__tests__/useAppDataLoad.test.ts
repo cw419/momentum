@@ -161,7 +161,7 @@ describe('useAppDataLoad', () => {
     expect(fireAndForget).toHaveBeenCalled();
     expect(storage.cleanupExpiredDeletedChains).toHaveBeenCalledWith(30);
     expect(storage.removeScheduledSession).toHaveBeenCalledWith(chain.id);
-    expect(storage.saveCompletionHistory).toHaveBeenCalledWith(migratedHistory);
+    expect(storage.saveCompletionHistory).not.toHaveBeenCalled();
 
     const stateUpdater = setState.mock.calls.at(-1)?.[0] as (
       prev: ReturnType<typeof createAppState>,

@@ -8,12 +8,15 @@ import type {
 } from '../../../storage/ports';
 import type { DailyPlan } from '../../../types';
 import { decodeDailyPlan } from '../../../serialization';
-import { migrateCompletionHistoryForTiming } from '../../../utils/completionHistoryTimingMigration';
 import * as chainsApi from './chains';
 import * as historyApi from './history';
 import * as sessionsApi from './sessions';
 import { SupabaseStorageCore } from './SupabaseStorageCore';
 import * as taskTimeApi from './taskTimeStats';
+import {
+  mapCompletionHistoryRow,
+  type CompletionHistorySelectRow,
+} from './historyMapper';
 
 export abstract class SupabaseStorageData
   extends SupabaseStorageCore
@@ -35,8 +38,6 @@ export abstract class SupabaseStorageData
       .eq('user_id', user.id)
       .order('plan_date', { ascending: false });
     if (error) {
-      if (error.code === '42P01' || error.message?.includes('does not exist'))
-        return [];
       throw new Error(`Failed to fetch daily plans: ${error.message}`);
     }
     return (data ?? []).map((row) =>
@@ -80,6 +81,8 @@ export abstract class SupabaseStorageData
   }
   saveChains: ChainStore['saveChains'] = (chains) =>
     chainsApi.saveChains(this.ctx, chains);
+  applyChainChanges: ChainStore['applyChainChanges'] = (previous, next) =>
+    chainsApi.applyChainChanges(this.ctx, previous, next);
   upsertChain: ChainStore['upsertChain'] = (chain) =>
     chainsApi.upsertChain(this.ctx, chain);
   getActiveChains() {
@@ -134,13 +137,28 @@ export abstract class SupabaseStorageData
   ) => {
     if (!session.id)
       throw new Error('Session identity missing. Refresh before completing.');
-    const { error } = await this.ctx.getClient().rpc('finish_focus_session', {
-      target_session: session.id,
-      successful,
-      completion_description: description,
-      completion_notes: notes,
-    });
+    const { data, error } = await this.ctx
+      .getClient()
+      .rpc('finish_focus_session_with_result', {
+        target_session: session.id,
+        successful,
+        completion_description: description,
+        completion_notes: notes,
+      });
     if (error) throw new Error(error.message);
+    if (data === null) return null;
+    if (typeof data !== 'object' || Array.isArray(data) || !data.record)
+      throw new Error('Invalid session settlement response');
+    return {
+      record: mapCompletionHistoryRow(
+        data.record as unknown as CompletionHistorySelectRow,
+      ),
+      newlyCompleted: data.newly_completed === true,
+      completedGroupId:
+        typeof data.completed_group_id === 'string'
+          ? data.completed_group_id
+          : undefined,
+    };
   };
   scheduleSessionResume: NonNullable<SessionStore['scheduleSessionResume']> =
     async (session, resumeAt) => {
@@ -176,8 +194,8 @@ export abstract class SupabaseStorageData
     updates,
   ) => historyApi.updateCompletionHistory(this.ctx, id, updates);
 
-  getTaskTimeStats: TaskTimeStatsStore['getTaskTimeStats'] = () =>
-    taskTimeApi.getTaskTimeStats(this.ctx);
+  getTaskTimeStats: TaskTimeStatsStore['getTaskTimeStats'] = async () =>
+    taskTimeApi.projectTaskTimeStats(await this.getCompletionHistory());
   saveTaskTimeStats: TaskTimeStatsStore['saveTaskTimeStats'] = (stats) =>
     taskTimeApi.saveTaskTimeStats(this.ctx, stats);
   getLastCompletionTime: TaskTimeStatsStore['getLastCompletionTime'] = (
@@ -189,20 +207,4 @@ export abstract class SupabaseStorageData
   ) => taskTimeApi.updateTaskTimeStats(this.ctx, chainId, actualDuration);
   getTaskAverageTime: TaskTimeStatsStore['getTaskAverageTime'] = (chainId) =>
     taskTimeApi.getTaskAverageTime(this.ctx, chainId);
-
-  async migrateCompletionHistoryForTiming(): Promise<void> {
-    try {
-      const [history, chains] = await Promise.all([
-        this.getCompletionHistory(),
-        this.getChains(),
-      ]);
-      const { updatedHistory, hasChanges } = migrateCompletionHistoryForTiming(
-        history,
-        chains,
-      );
-      if (hasChanges) await this.saveCompletionHistory(updatedHistory);
-    } catch {
-      return;
-    }
-  }
 }

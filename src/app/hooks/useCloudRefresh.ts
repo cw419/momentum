@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { AppState } from '../../types';
 import type { MomentumStorage } from '../../storage/MomentumStorage';
-import { loadAppDataSnapshot } from './appDataSnapshot';
+import { APP_DATA_TABLES, loadCloudChanges } from './cloudChangeSnapshot';
 import { appShellStore } from '../../stores/appShellStore';
 import { normalizeUnknownError } from '../../utils/errors/normalizeError';
 import { logger } from '../../utils/logger';
@@ -20,22 +20,33 @@ export function useCloudRefresh(
     let dirty = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let reportedError = false;
+    let pendingTables = new Set<string>();
     const refresh = async () => {
       if (running) {
         dirty = true;
         return;
       }
       running = true;
+      const tables = pendingTables;
+      pendingTables = new Set();
       const before = appShellStore.getState();
       try {
-        const data = await loadAppDataSnapshot(storage);
-        if (!cancelled && appShellStore.getState() === before) {
+        const data = await loadCloudChanges(storage, tables);
+        const changedKeys = Object.keys(data) as Array<keyof AppState>;
+        const current = appShellStore.getState();
+        if (
+          !cancelled &&
+          changedKeys.every((key) => current[key] === before[key])
+        ) {
           setState((previous) => ({
             ...previous,
             ...data,
-            chainsRevision: previous.chainsRevision + 1,
+            chainsRevision: previous.chainsRevision + (data.chains ? 1 : 0),
           }));
-        } else if (!cancelled) dirty = true;
+        } else if (!cancelled) {
+          for (const table of tables) pendingTables.add(table);
+          dirty = true;
+        }
         reportedError = false;
       } catch (error) {
         logger.warn(
@@ -53,31 +64,34 @@ export function useCloudRefresh(
         running = false;
         if (dirty && !cancelled) {
           dirty = false;
-          schedule();
+          schedulePending();
         }
       }
     };
-    const schedule = () => {
+    const schedulePending = () => {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         void refresh();
       }, 300);
     };
+    const schedule = (table?: string) => {
+      pendingTables.add(table ?? '*');
+      schedulePending();
+    };
+    const onWake = () => schedule();
     const onVisible = () => {
       if (document.visibilityState === 'visible') schedule();
     };
-    const unsubscribe = storage.subscribeToChanges(schedule);
-    const interval = setInterval(onVisible, 30_000);
-    window.addEventListener('online', schedule);
-    window.addEventListener('focus', schedule);
+    const unsubscribe = storage.subscribeToChanges(schedule, APP_DATA_TABLES);
+    window.addEventListener('online', onWake);
+    window.addEventListener('focus', onWake);
     document.addEventListener('visibilitychange', onVisible);
     return () => {
       cancelled = true;
       unsubscribe();
-      clearInterval(interval);
       if (timer) clearTimeout(timer);
-      window.removeEventListener('online', schedule);
-      window.removeEventListener('focus', schedule);
+      window.removeEventListener('online', onWake);
+      window.removeEventListener('focus', onWake);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [ready, setState, storage]);

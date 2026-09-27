@@ -3,6 +3,8 @@ import { LOCAL_STORAGE_CAPABILITIES } from './ports';
 import { storage as localStorageUtils } from '../utils/storage';
 import { err, ok } from '../domain/result';
 import type { AppError } from '../domain/errors';
+import { mergeCompletionHistory } from '../utils/completionHistoryMerge';
+import { applyLocalChainChanges } from './localChainChanges';
 
 const notSupported = (message: string) =>
   err<AppError>({ code: 'NOT_SUPPORTED', message });
@@ -22,7 +24,17 @@ export const localStorageAdapter: MomentumStorage = {
 
   // Chains
   getChains: async () => localStorageUtils.getChains(),
-  saveChains: async (chains) => localStorageUtils.saveChains(chains),
+  saveChains: async (chains) => {
+    const merged = new Map(
+      localStorageUtils.getChains().map((chain) => [chain.id, chain]),
+    );
+    for (const chain of chains) merged.set(chain.id, chain);
+    localStorageUtils.saveChains([...merged.values()]);
+  },
+  applyChainChanges: async (previous, next) =>
+    localStorageUtils.saveChains(
+      applyLocalChainChanges(localStorageUtils.getChains(), previous, next),
+    ),
   upsertChain: async (chain) => localStorageUtils.upsertChain(chain),
   getDailyPlans: async () => localStorageUtils.getDailyPlans(),
   saveDailyPlans: async (plans) => localStorageUtils.saveDailyPlans(plans),
@@ -54,7 +66,12 @@ export const localStorageAdapter: MomentumStorage = {
   getCompletionHistory: async () =>
     localStorageUtils.getCompletionHistory(true),
   saveCompletionHistory: async (history) =>
-    localStorageUtils.saveCompletionHistory(history),
+    localStorageUtils.saveCompletionHistory(
+      mergeCompletionHistory(
+        localStorageUtils.getCompletionHistory(true),
+        history,
+      ),
+    ),
   appendCompletionHistory: async (record) =>
     localStorageUtils.appendCompletionHistory(record),
   updateCompletionHistory: async (id, updates) =>
@@ -102,8 +119,6 @@ export const localStorageAdapter: MomentumStorage = {
     localStorageUtils.getTaskAverageTime(chainId),
 
   // Compatibility / maintenance
-  migrateCompletionHistoryForTiming: async () =>
-    localStorageUtils.migrateCompletionHistoryForTiming(),
   clearCache: () => localStorageUtils.clearCache(),
 
   // Auth (not supported in local mode)
