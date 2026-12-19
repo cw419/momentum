@@ -4,16 +4,15 @@ import { I18nProvider } from '../../../i18n';
 import { AccountModal } from '../../AccountModal';
 
 vi.mock('../../../storage/useStorage', () => ({
-  useStorage: () => ({ kind: 'local' }),
-}));
-
-vi.mock('../../../storage/useStorageMode', () => ({
-  useStorageMode: () => ({
-    mode: 'local' as const,
-    canUseSupabase: false,
-    isChoicePending: false,
-    setMode: vi.fn(),
-    dismissFirstLaunchHint: vi.fn(),
+  useStorage: () => ({
+    kind: 'supabase',
+    capabilities: {
+      auth: false,
+      userSettings: false,
+      betting: false,
+      checkin: false,
+      cloudSync: false,
+    },
   }),
 }));
 

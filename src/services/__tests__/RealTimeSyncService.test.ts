@@ -58,8 +58,6 @@ function createStorageMock(
     getTodayBetAmount: vi.fn().mockResolvedValue({ ok: true, value: 0 }),
     performDailyCheckin: vi.fn().mockResolvedValue({ ok: true, value: {} }),
     getUserCheckinStats: vi.fn().mockResolvedValue({ ok: true, value: {} }),
-    getPetState: vi.fn().mockResolvedValue(null),
-    savePetState: vi.fn().mockResolvedValue(undefined),
     ...overrides,
   } as MomentumStorage;
 }

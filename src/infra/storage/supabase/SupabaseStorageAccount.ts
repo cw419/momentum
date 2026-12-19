@@ -2,10 +2,8 @@ import type {
   AuthGateway,
   BettingGateway,
   CheckinGateway,
-  PetStore,
   UserSettingsGateway,
 } from '../../../storage/ports';
-import { storage as localStorageUtils } from '../../../utils/storage';
 import * as authApi from './auth';
 import * as bettingApi from './betting';
 import * as checkinApi from './checkin';
@@ -14,12 +12,7 @@ import * as userSettingsApi from './userSettings';
 
 export abstract class SupabaseStorageAccount
   extends SupabaseStorageRsip
-  implements
-    AuthGateway,
-    UserSettingsGateway,
-    BettingGateway,
-    CheckinGateway,
-    PetStore
+  implements AuthGateway, UserSettingsGateway, BettingGateway, CheckinGateway
 {
   getPreferences = async (): Promise<Record<string, string>> => {
     const user = await this.ctx.getCurrentUser();
@@ -100,11 +93,4 @@ export abstract class SupabaseStorageAccount
     checkinApi.performDailyCheckin(this.ctx);
   getUserCheckinStats: CheckinGateway['getUserCheckinStats'] = () =>
     checkinApi.getUserCheckinStats(this.ctx);
-
-  async getPetState() {
-    return localStorageUtils.getPetState();
-  }
-  async savePetState(...args: Parameters<PetStore['savePetState']>) {
-    localStorageUtils.savePetState(...args);
-  }
 }

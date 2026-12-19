@@ -562,7 +562,7 @@ describe('createCompletionHandlers', () => {
     expect(incrementGroupCompletionCount).not.toHaveBeenCalled();
   });
 
-  it('should use forward timer for durationless chains and invoke pet callback', async () => {
+  it('should use forward timer for durationless chains', async () => {
     const chain = createUnitChain({
       id: 'durationless-chain',
       isDurationless: true,
@@ -587,7 +587,6 @@ describe('createCompletionHandlers', () => {
       updateTaskTimeStats: vi.fn(async () => undefined),
     });
     const safelySaveChains = vi.fn(async () => undefined);
-    const onPetTaskCompleted = vi.fn();
 
     vi.mocked(forwardTimerManager.stopTimer).mockReturnValue(125);
 
@@ -598,7 +597,6 @@ describe('createCompletionHandlers', () => {
       safelySaveChains,
       activeSessionId: null,
       setActiveSessionId: vi.fn(),
-      onPetTaskCompleted,
       tr,
     });
 
@@ -609,7 +607,6 @@ describe('createCompletionHandlers', () => {
       `${chain.id}_${initialState.activeSession?.startedAt.getTime()}`,
     );
     expect(storage.updateTaskTimeStats).toHaveBeenCalledWith(chain.id, 3);
-    expect(onPetTaskCompleted).toHaveBeenCalledWith(3, true);
     expect(stateRef.getState().completionHistory[0].actualDuration).toBe(3);
     expect(stateRef.getState().completionHistory[0].isForwardTimed).toBe(true);
   });
@@ -637,7 +634,6 @@ describe('createCompletionHandlers', () => {
       saveActiveSession: vi.fn(async () => undefined),
       updateTaskTimeStats: vi.fn(async () => undefined),
     });
-    const onPetTaskCompleted = vi.fn();
 
     const { handleCompleteSession } = createCompletionHandlers({
       state: stateRef.getState(),
@@ -646,7 +642,6 @@ describe('createCompletionHandlers', () => {
       safelySaveChains: vi.fn(async () => undefined),
       activeSessionId: null,
       setActiveSessionId: vi.fn(),
-      onPetTaskCompleted,
       tr,
     });
 
@@ -654,7 +649,6 @@ describe('createCompletionHandlers', () => {
     await flushPromises();
 
     expect(storage.updateTaskTimeStats).not.toHaveBeenCalled();
-    expect(onPetTaskCompleted).not.toHaveBeenCalled();
     expect(stateRef.getState().completionHistory[0]?.actualDuration).toBe(0);
   });
 
@@ -1455,7 +1449,6 @@ describe('cloud completion effects', () => {
       getActiveChains: vi.fn().mockResolvedValue([chain]),
       getCompletionHistory: vi.fn().mockResolvedValue([record]),
     });
-    const onPetTaskCompleted = vi.fn();
     const publish = vi.fn();
     const handlers = createCompletionHandlers({
       state,
@@ -1464,7 +1457,6 @@ describe('cloud completion effects', () => {
       safelySaveChains: vi.fn(),
       activeSessionId: session.id,
       setActiveSessionId: vi.fn(),
-      onPetTaskCompleted,
       taskLifecycleEvents: { publish },
       tr: (_zh, en) => en,
     });
@@ -1475,8 +1467,6 @@ describe('cloud completion effects', () => {
     ]);
     await handlers.handleInterruptSession('retry');
     expect(storage.finishSession).toHaveBeenCalledTimes(2);
-    expect(onPetTaskCompleted).toHaveBeenCalledTimes(1);
-    expect(onPetTaskCompleted).toHaveBeenCalledWith(25, true);
     expect(publish.mock.calls.map(([event]) => event.type)).toEqual([
       'task_completed',
       'group_cycle_completed',
@@ -1498,7 +1488,6 @@ describe('cloud completion effects', () => {
       finishSession: vi.fn().mockRejectedValue(new Error('offline')),
     });
     const publish = vi.fn();
-    const pet = vi.fn();
     const handlers = createCompletionHandlers({
       state: createAppState({ chains: [chain], activeSession: session }),
       storage,
@@ -1506,12 +1495,10 @@ describe('cloud completion effects', () => {
       safelySaveChains: vi.fn(),
       activeSessionId: session.id,
       setActiveSessionId: vi.fn(),
-      onPetTaskCompleted: pet,
       taskLifecycleEvents: { publish },
       tr: (_zh, en) => en,
     });
     await handlers.handleCompleteSession();
     expect(publish).not.toHaveBeenCalled();
-    expect(pet).not.toHaveBeenCalled();
   });
 });

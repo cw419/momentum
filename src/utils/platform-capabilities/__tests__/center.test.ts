@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 type PermissionState = 'default' | 'granted' | 'denied';
 
 interface LoadCenterOptions {
-  isTauriMobile?: boolean;
   notificationSupported?: boolean;
   notificationPermission?: PermissionState;
   notificationRequestResult?: PermissionState;
@@ -25,7 +24,6 @@ interface LoadCenterOptions {
 
 async function loadCenter(options: LoadCenterOptions = {}) {
   const {
-    isTauriMobile = false,
     notificationSupported = true,
     notificationPermission = 'default',
     notificationRequestResult = 'granted',
@@ -81,9 +79,6 @@ async function loadCenter(options: LoadCenterOptions = {}) {
     selectionChanged: vi.fn(async () => undefined),
   };
 
-  vi.doMock('../../platform', () => ({
-    isTauriMobile,
-  }));
   vi.doMock('../../logger', () => ({
     logger: {
       warn: loggerWarn,
@@ -116,9 +111,8 @@ describe('platform capability center', () => {
     vi.restoreAllMocks();
   });
 
-  it('resolves topbar placement on non-mobile when notifications are supported', async () => {
+  it('resolves topbar placement when notifications are supported', async () => {
     const loaded = await loadCenter({
-      isTauriMobile: false,
       notificationSupported: true,
     });
 
@@ -126,17 +120,6 @@ describe('platform capability center', () => {
 
     expect(capabilities.notification.supported).toBe(true);
     expect(capabilities.notification.togglePlacement).toBe('topbar');
-  });
-
-  it('resolves settings placement on tauri-mobile when notifications are supported', async () => {
-    const loaded = await loadCenter({
-      isTauriMobile: true,
-      notificationSupported: true,
-    });
-
-    const capabilities = await loaded.center.getCapabilities();
-
-    expect(capabilities.notification.togglePlacement).toBe('settings');
   });
 
   it('resolves hidden placement when notifications are unsupported', async () => {

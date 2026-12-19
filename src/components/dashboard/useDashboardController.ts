@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { hasStorageCapability } from '../../storage/ports';
 import { useStorage } from '../../storage/useStorage';
-import { useStorageMode } from '../../storage/useStorageMode';
 import { getTopLevelChains } from '../../utils/chainTree';
 import { isDev } from '../../utils/env';
 import { toError } from '../../utils/errorMessage';
@@ -24,8 +23,6 @@ export function useDashboardController({
   const [showPerformanceMonitor, setShowPerformanceMonitor] = useState(isDev);
   const [recycleBinCount, setRecycleBinCount] = useState(0);
   const storage = useStorage();
-  const { canUseSupabase, isChoicePending, setMode, dismissFirstLaunchHint } =
-    useStorageMode();
   const { t, tr, language } = useI18n();
   const canUseCheckin = hasStorageCapability(storage, 'checkin');
 
@@ -112,8 +109,6 @@ export function useDashboardController({
     topLevelChains,
     recycleBinCount,
     canUseCheckin,
-    canUseSupabase,
-    isChoicePending,
     showImportExport,
     showRecycleBin,
     showAccountModal,
@@ -135,11 +130,6 @@ export function useDashboardController({
     togglePerformanceMonitor: useCallback(
       () => setShowPerformanceMonitor((visible) => !visible),
       [],
-    ),
-    enableCloudMode: useCallback(() => setMode('supabase'), [setMode]),
-    keepLocalMode: useCallback(
-      () => dismissFirstLaunchHint(),
-      [dismissFirstLaunchHint],
     ),
   };
 }

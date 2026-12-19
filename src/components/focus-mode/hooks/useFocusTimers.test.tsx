@@ -301,7 +301,12 @@ describe('useFocusTimers', () => {
     expect(result.current.forwardElapsedSeconds).toBe(2);
     expect(result.current.hasReachedMinimum).toBe(false);
 
-    session = { ...session, isPaused: false, pausedAt: undefined };
+    session = {
+      ...session,
+      isPaused: false,
+      pausedAt: undefined,
+      totalPausedTime: 5_000,
+    };
     rerender();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_000);

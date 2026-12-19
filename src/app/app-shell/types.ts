@@ -1,5 +1,4 @@
 import type { BetPlacementResult } from '../../domain/betting';
-import type { UsePetDomainReturn } from '../../hooks/domains/usePetDomain';
 import type {
   ActiveSession,
   Chain,
@@ -18,7 +17,6 @@ import type {
   ScheduledSession,
   ViewState,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 
 export interface ImportChainsOptions {
   history?: CompletionHistory[];
@@ -29,7 +27,6 @@ export interface ImportChainsOptions {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState;
   exceptionRules?: ExceptionRule[];
 }
 
@@ -185,12 +182,9 @@ export interface AppShellSessionViewModel {
   ) => void;
 }
 
-export type AppShellPetViewModel = UsePetDomainReturn;
-
 export interface AppShellViewProps {
   app: AppShellAppViewModel;
   dashboard: AppShellDashboardViewModel;
   rsip: AppShellRsipViewModel;
   session: AppShellSessionViewModel;
-  pet: AppShellPetViewModel;
 }

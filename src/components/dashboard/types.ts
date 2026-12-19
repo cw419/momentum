@@ -12,7 +12,6 @@ import type {
   ScheduledSession,
   DailyPlan,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 
 interface DashboardImportOptions {
   history?: CompletionHistory[];
@@ -23,7 +22,6 @@ interface DashboardImportOptions {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState;
   exceptionRules?: ExceptionRule[];
 }
 
@@ -62,6 +60,5 @@ export interface DashboardProps {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState | null;
   userPreferences?: unknown;
 }

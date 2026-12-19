@@ -9,7 +9,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 import {
   buildChainEntriesAndIdMap,
   buildImportChains,
@@ -18,7 +17,6 @@ import {
 import type { ExceptionRuleImportData } from './import/exceptionRules';
 import { parseExceptionRulesToImport } from './import/exceptionRules';
 import { parseImportHistory } from './import/history';
-import { parseImportPetState } from './import/pet';
 import { parseImportPayload } from './import/payload';
 import {
   parseImportRsipExecutionRecords,
@@ -46,7 +44,6 @@ interface ParsedImportData {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState;
   userPreferences?: unknown;
   invalidReferences: {
     rsipExecutionRecordsSkipped: number;
@@ -108,7 +105,6 @@ export class ImportService {
       rsipIdMap,
       idMap,
     );
-    const petState = parseImportPetState(parsed.petState);
     const exceptionRulesToImport = parseExceptionRulesToImport(
       parsed.exceptionRules,
     );
@@ -123,7 +119,6 @@ export class ImportService {
       rsipRunHistory: asOptionalArray(rsipRunHistory),
       rsipExecutionRecords: asOptionalArray(rsipExecutionRecords.records),
       rsipTaskLinks: asOptionalArray(rsipTaskLinks.links),
-      petState,
       userPreferences: parsed.userPreferences,
       invalidReferences: {
         rsipExecutionRecordsSkipped: rsipExecutionRecords.skipped,

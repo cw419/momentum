@@ -3,17 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
   AppShellAppViewModel,
   AppShellDashboardViewModel,
-  AppShellPetViewModel,
   AppShellRsipViewModel,
   AppShellSessionViewModel,
   AppShellViewProps,
 } from '../types';
 import { AppShellView } from '../AppShellView';
-import {
-  createGroupChain,
-  createPetState,
-  createUnitChain,
-} from '../../../test/factories';
+import { createGroupChain, createUnitChain } from '../../../test/factories';
 
 vi.mock('../../../i18n', () => ({
   useI18n: () => ({
@@ -78,18 +73,11 @@ vi.mock('../../../components/BettingModal', () => ({
   ),
 }));
 
-vi.mock('../../../components/pet/PetWidget', () => ({
-  PetWidget: ({ pet }: { pet: { name: string } | null }) => (
-    <div data-testid="pet-widget">{pet?.name ?? 'no-pet'}</div>
-  ),
-}));
-
 interface AppShellViewOverrides {
   app?: Partial<AppShellAppViewModel>;
   dashboard?: Partial<AppShellDashboardViewModel>;
   rsip?: Partial<AppShellRsipViewModel>;
   session?: Partial<AppShellSessionViewModel>;
-  pet?: Partial<AppShellPetViewModel>;
 }
 
 function createProps(overrides: AppShellViewOverrides = {}): AppShellViewProps {
@@ -204,29 +192,11 @@ function createProps(overrides: AppShellViewOverrides = {}): AppShellViewProps {
     ...overrides.session,
   };
 
-  const pet: AppShellPetViewModel = {
-    pet: createPetState({ name: 'Momo' }),
-    mood: 'happy',
-    isLoading: false,
-    hasPet: true,
-    createPet: vi.fn(async () => createPetState()),
-    feedPet: vi.fn(async () => null),
-    onTaskCompleted: vi.fn(async () => null),
-    updatePosition: vi.fn(async () => undefined),
-    updateMinimizedPosition: vi.fn(async () => undefined),
-    toggleVisibility: vi.fn(async () => undefined),
-    showPet: vi.fn(async () => undefined),
-    minimize: vi.fn(async () => undefined),
-    expand: vi.fn(async () => undefined),
-    ...overrides.pet,
-  };
-
   return {
     app,
     dashboard,
     rsip,
     session,
-    pet,
   };
 }
 
@@ -247,7 +217,6 @@ describe('AppShellView', () => {
     render(<AppShellView {...props} />);
 
     expect(await screen.findByTestId('dashboard')).toBeInTheDocument();
-    expect(await screen.findByTestId('pet-widget')).toBeInTheDocument();
 
     const link = screen.getByText('Skip to main content');
     const main = document.getElementById('main');
@@ -303,7 +272,6 @@ describe('AppShellView', () => {
 
     const { rerender } = render(<AppShellView {...editorProps} />);
     expect(await screen.findByTestId('chain-editor')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
 
     rerender(
       <AppShellView
@@ -314,7 +282,6 @@ describe('AppShellView', () => {
       />,
     );
     expect(await screen.findByTestId('taskgroup-editor')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
   });
 
   it('does not mark a new chain as timed when no session exists', async () => {
@@ -382,7 +349,6 @@ describe('AppShellView', () => {
       />,
     );
     expect(await screen.findByTestId('focus-mode')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
 
     rerender(
       <AppShellView
@@ -396,7 +362,6 @@ describe('AppShellView', () => {
       />,
     );
     expect(await screen.findByTestId('chain-detail')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
 
     rerender(
       <AppShellView
@@ -410,7 +375,6 @@ describe('AppShellView', () => {
       />,
     );
     expect(await screen.findByTestId('group-view')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
 
     rerender(
       <AppShellView
@@ -421,7 +385,6 @@ describe('AppShellView', () => {
       />,
     );
     expect(await screen.findByTestId('rsip-view')).toBeInTheDocument();
-    expect(screen.queryByTestId('pet-widget')).not.toBeInTheDocument();
   });
 
   it('returns null main content for focus/detail/group when prerequisites are missing', () => {

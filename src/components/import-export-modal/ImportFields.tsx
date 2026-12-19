@@ -17,15 +17,14 @@ export const ImportInfoBox: React.FC<{ tr: Tr }> = ({ tr }) => (
     </h3>
     <p className="mb-4 font-chinese text-sm leading-relaxed text-yellow-700 dark:text-yellow-300">
       {tr(
-        '导入功能将添加新的数据到您的系统中，包括任务链、国策树扩展数据、宠物状态和例外规则。导入的链条将生成新的ID，不会覆盖现有数据。',
-        'Import adds new data to your system, including chains, extended RSIP data, pet state, and exception rules. Imported chains get new IDs and will not overwrite existing data.',
+        '导入功能将添加新的数据到您的系统中，包括任务链、国策树扩展数据和例外规则。导入的链条将生成新的ID，不会覆盖现有数据。',
+        'Import adds new data to your system, including chains, extended RSIP data, and exception rules. Imported chains get new IDs and will not overwrite existing data.',
       )}
     </p>
     <div className="mb-4 space-y-2">
       {[
         tr('任务链数据（生成新ID）', 'Chains (new IDs)'),
         tr('国策树节点与扩展记录', 'RSIP nodes & extended records'),
-        tr('宠物状态（覆盖导入）', 'Pet state (overwrite on import)'),
         tr('例外规则（跳过重复）', 'Exception rules (skip duplicates)'),
       ].map((text) => (
         <div

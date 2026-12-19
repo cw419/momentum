@@ -5,25 +5,6 @@ import { I18nProvider } from '../../i18n';
 import { StorageProvider } from '../../storage/StorageContext';
 import { err, ok } from '../../domain/result';
 
-const isTauriRef = vi.hoisted(() => ({ value: false }));
-const storageModeMock = vi.hoisted(() => ({
-  setMode: vi.fn(),
-}));
-
-vi.mock('../../utils/platform', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../utils/platform')>();
-  return {
-    ...actual,
-    get isTauri() {
-      return isTauriRef.value;
-    },
-  };
-});
-
-vi.mock('../../storage/useStorageMode', () => ({
-  useStorageMode: () => storageModeMock,
-}));
-
 vi.mock('../IntroScreen', () => ({
   IntroScreen: ({
     onSignIn,
@@ -90,13 +71,7 @@ function renderWrapper(storage: any) {
 }
 
 describe('AuthWrapper', () => {
-  beforeEach(() => {
-    isTauriRef.value = false;
-    storageModeMock.setMode.mockReset();
-  });
-
-  it('does not offer a local data mode in the tauri intro view', async () => {
-    isTauriRef.value = true;
+  it('does not offer a local data mode in the intro view', async () => {
     renderWrapper({
       kind: 'supabase',
       onAuthStateChange: vi.fn(() => ok(() => undefined)),
@@ -111,8 +86,7 @@ describe('AuthWrapper', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('does not offer a local data mode in the tauri auth view', async () => {
-    isTauriRef.value = true;
+  it('does not offer a local data mode in the auth view', async () => {
     renderWrapper({
       kind: 'supabase',
       onAuthStateChange: vi.fn(() => ok(() => undefined)),
@@ -130,8 +104,17 @@ describe('AuthWrapper', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders children directly when storage is local', () => {
-    renderWrapper({ kind: 'local' });
+  it('renders children directly when auth capability is disabled', () => {
+    renderWrapper({
+      kind: 'supabase',
+      capabilities: {
+        auth: false,
+        userSettings: false,
+        betting: false,
+        checkin: false,
+        cloudSync: false,
+      },
+    });
     expect(screen.getByTestId('protected-content')).toBeInTheDocument();
   });
 

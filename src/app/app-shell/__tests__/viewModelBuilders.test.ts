@@ -1,13 +1,8 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
-import {
-  createGroupChain,
-  createPetState,
-  createUnitChain,
-} from '../../../test/factories';
+import { createGroupChain, createUnitChain } from '../../../test/factories';
 import {
   buildAppViewModel,
   buildDashboardViewModel,
-  buildPetViewModel,
   buildRsipViewModel,
   buildSessionViewModel,
 } from '../viewModelBuilders';
@@ -216,26 +211,5 @@ describe('viewModelBuilders', () => {
       chainName: 'Focus Chain',
       taskDuration: 45,
     });
-  });
-
-  it('reuses the pet domain object as the pet view model', () => {
-    const pet = createPetState({ name: 'Momo' });
-    const petDomain = {
-      pet,
-      mood: 'happy' as const,
-      isLoading: false,
-      hasPet: true,
-      createPet: vi.fn(async () => pet),
-      feedPet: vi.fn(async () => null),
-      onTaskCompleted: vi.fn(async () => null),
-      updatePosition: vi.fn(async () => undefined),
-      updateMinimizedPosition: vi.fn(async () => undefined),
-      toggleVisibility: vi.fn(async () => undefined),
-      showPet: vi.fn(async () => undefined),
-      minimize: vi.fn(async () => undefined),
-      expand: vi.fn(async () => undefined),
-    };
-
-    expect(buildPetViewModel(petDomain)).toBe(petDomain);
   });
 });

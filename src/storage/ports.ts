@@ -14,7 +14,6 @@ import type {
   TaskTimeStats,
   DailyPlan,
 } from '../types';
-import type { PetState } from '../types/pet';
 import type {
   AuthenticationResult,
   AuthSession,
@@ -182,11 +181,6 @@ export interface CheckinGateway {
   getUserCheckinStats(): Promise<Result<CheckinStats, AppError>>;
 }
 
-export interface PetStore {
-  getPetState(): Promise<PetState | null>;
-  savePetState(pet: PetState): Promise<void>;
-}
-
 export interface StorageCapabilities {
   auth: boolean;
   userSettings: boolean;
@@ -198,17 +192,9 @@ export interface StorageCapabilities {
 type StorageCapability = keyof StorageCapabilities;
 
 export interface StorageCapabilityProvider {
-  kind: 'local' | 'supabase';
+  kind: 'supabase';
   capabilities?: StorageCapabilities;
 }
-
-export const LOCAL_STORAGE_CAPABILITIES: StorageCapabilities = {
-  auth: false,
-  userSettings: false,
-  betting: false,
-  checkin: false,
-  cloudSync: false,
-};
 
 export const SUPABASE_STORAGE_CAPABILITIES: StorageCapabilities = {
   auth: true,
@@ -226,5 +212,5 @@ export function hasStorageCapability(
     return storage.capabilities[capability];
   }
 
-  return storage.kind === 'supabase';
+  return SUPABASE_STORAGE_CAPABILITIES[capability];
 }

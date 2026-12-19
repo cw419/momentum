@@ -10,7 +10,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 
 export type ImportStatus =
   | 'idle'
@@ -31,7 +30,6 @@ export type ImportCallback = (
     rsipRunHistory?: RSIPRunRecord[];
     rsipExecutionRecords?: RSIPExecutionRecord[];
     rsipTaskLinks?: RSIPTaskLink[];
-    petState?: PetState;
     exceptionRules?: ExceptionRule[];
   },
 ) => Promise<void>;

@@ -32,6 +32,11 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Simplified Momentum to a web-only, Supabase cloud-only architecture: removed
+  the local business storage track (`localStorageAdapter` and storage-mode
+  switching), the virtual pet module, and the Tauri/Rust desktop and mobile
+  wrapper while keeping device-local UI preferences and the betting/check-in
+  systems intact.
 - Task edits now update only changed fields, preserving another device's new
   tasks and completion counters; conflicting edits fail atomically.
 - History imports preserve existing records and can be retried without duplication.

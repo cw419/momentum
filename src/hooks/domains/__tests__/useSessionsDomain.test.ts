@@ -59,7 +59,6 @@ describe('useSessionsDomain', () => {
     const setShowAuxiliaryJudgment = vi.fn();
     const onNavigateToFocus = vi.fn();
     const onNavigateToDashboard = vi.fn();
-    const onPetTaskCompleted = vi.fn();
 
     const result = useSessionsDomain({
       state,
@@ -76,7 +75,6 @@ describe('useSessionsDomain', () => {
       setShowAuxiliaryJudgment,
       onNavigateToFocus,
       onNavigateToDashboard,
-      onPetTaskCompleted,
     });
 
     expect(createSchedulingHandlers).toHaveBeenCalledTimes(1);
@@ -111,7 +109,6 @@ describe('useSessionsDomain', () => {
         safelySaveChains,
         setActiveSessionId,
         onNavigateToDashboard,
-        onPetTaskCompleted,
       }),
     );
 

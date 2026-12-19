@@ -104,7 +104,6 @@ export function DashboardView({
   rsipRunHistory,
   rsipExecutionRecords,
   rsipTaskLinks,
-  petState,
   userPreferences,
   t,
   tr,
@@ -112,8 +111,6 @@ export function DashboardView({
   topLevelChains,
   recycleBinCount,
   canUseCheckin,
-  canUseSupabase,
-  isChoicePending,
   showImportExport,
   showRecycleBin,
   showAccountModal,
@@ -129,8 +126,6 @@ export function DashboardView({
   showAccount,
   hideAccount,
   togglePerformanceMonitor,
-  enableCloudMode,
-  keepLocalMode,
 }: DashboardViewProps) {
   const [pendingStart, setPendingStart] = useState<{
     chainId: string;
@@ -164,36 +159,6 @@ export function DashboardView({
           nextStepLabel={t('dashboard.hero.nextStep')}
           tr={tr}
         />
-        {isChoicePending && (
-          <section className="mb-8 rounded-2xl border border-blue-200 bg-blue-50 p-6 shadow-sm dark:border-blue-800/60 dark:bg-blue-900/20">
-            <h3 className="mb-2 font-chinese text-lg font-semibold text-blue-900 dark:text-blue-100">
-              {tr('选择你的数据模式', 'Choose your data mode')}
-            </h3>
-            <p className="mb-4 text-sm text-blue-800 dark:text-blue-200">
-              {tr(
-                '默认是本地模式。你也可以连接 Supabase 开启登录与多端同步。',
-                'Local mode is the default. You can also connect Supabase for sign-in and multi-device sync.',
-              )}
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row">
-              <button
-                type="button"
-                onClick={keepLocalMode}
-                className="rounded-xl border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 transition hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
-              >
-                {tr('继续本地模式', 'Continue with local mode')}
-              </button>
-              <button
-                type="button"
-                onClick={enableCloudMode}
-                disabled={!canUseSupabase}
-                className="rounded-xl bg-blue-600 px-4 py-2 font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {tr('连接云端同步', 'Connect cloud sync')}
-              </button>
-            </div>
-          </section>
-        )}
 
         <div className="mb-12 animate-fade-in">
           <Suspense fallback={<CheckinPlaceholder />}>
@@ -279,7 +244,6 @@ export function DashboardView({
             rsipRunHistory={rsipRunHistory}
             rsipExecutionRecords={rsipExecutionRecords}
             rsipTaskLinks={rsipTaskLinks}
-            petState={petState}
             userPreferences={userPreferences}
             onImport={handleImport}
             onClose={hideImportExportModal}

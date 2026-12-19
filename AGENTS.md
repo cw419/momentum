@@ -8,9 +8,7 @@ This file is the primary operating guide for coding agents working in this repos
 
 - Install deps: `npm install`
 - Dev server (Web): `npm run dev`
-- Dev server (Tauri desktop): `npm run tauri dev`
 - Production build (Web): `npm run build`
-- Production build (Tauri): `npm run tauri build`
 - Preview build: `npm run preview`
 - Typecheck: `npm run typecheck`
 - Lint: `npm run lint`
@@ -22,23 +20,17 @@ This file is the primary operating guide for coding agents working in this repos
 1. UI Layer (`src/components/`, `src/app/`)
    - Views and sections are pure presentational components.
    - Never access Supabase directly.
-   - Containers, controllers, and domain hooks may use the public `useStorage()`, `useStorageMode()`, and `src/storage/ports.ts` APIs for data operations.
+   - Containers, controllers, and domain hooks may use the public `useStorage()` and `src/storage/ports.ts` APIs for data operations.
    - Never import concrete adapters or other storage internals from UI/AppShell code.
 2. Domain Logic Layer (`src/hooks/domains/`)
    - Business logic and state transitions.
-   - Key hooks include: `useChainsDomain`, `useSessionsDomain`, `useBettingDomain`, `useRulesDomain`, `useRecycleBinDomain`, `useRsipDomain`, `useGroupDomain`, `useImportExportDomain`, `useCheckinDomain`, `usePetDomain`, `useSafeSaveChains`.
+   - Key hooks include: `useChainsDomain`, `useSessionsDomain`, `useBettingDomain`, `useRulesDomain`, `useRecycleBinDomain`, `useRsipDomain`, `useGroupDomain`, `useImportExportDomain`, `useCheckinDomain`, `useSafeSaveChains`.
 3. Infrastructure Layer (`src/storage/`, `src/infra/storage/supabase/`)
-   - `MomentumStorage` defines the storage contract.
-   - Implementations: `localStorageAdapter` (offline) and `SupabaseStorage` (cloud).
-   - Use `storage.kind` (`'local' | 'supabase'`) to branch behavior.
+   - `MomentumStorage` defines the cloud storage contract (`kind: 'supabase'`).
+   - Implementation: `SupabaseStorage` (cloud).
+   - Device-local UI preferences (theme, language, canvas state) stay in `src/utils/local-preferences/`.
 4. Platform Abstraction Layer (`src/utils/platform.ts`, `src/utils/platform-adapters/`)
-   - Detects runtime: `web` / `tauri-desktop` / `tauri-mobile`.
-   - Adapters for notifications, window management, file I/O.
-   - Tauri APIs are lazy-loaded via `src/utils/tauri-bridge.ts` to avoid Web build issues.
-5. Tauri Backend (`src-tauri/`)
-   - Rust backend for desktop/mobile native features.
-   - Commands: `src-tauri/src/commands/` (notifications, window, file_ops).
-   - Config: `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`.
+   - Web-only adapters for notifications, window management, file I/O, and haptics.
 
 ### Container + View Pattern
 
@@ -172,7 +164,7 @@ These commands auto-skip if the underlying tool is not installed.
 - A local core dependency may be mocked in a composition test only when it has direct behavior coverage of its own.
 - Mock call counts are supporting evidence, not the only behavioral assertion.
 - If you add a new Supabase REST/RPC call used in integration tests, update `src/test/mocks/supabaseMocks.ts`.
-- If you add or rename a storage method on `MomentumStorage`, update both implementations and add coverage in the relevant suite.
+- If you add or rename a storage method on `MomentumStorage`, update `SupabaseStorage`, `src/test/factories/storageMock.ts`, and add coverage in the relevant suite.
 
 ## Backend / Database (Supabase)
 
@@ -197,7 +189,6 @@ Momentum has no custom backend server: backend = Supabase (Postgres + RLS + SQL 
 - Supabase implementation: `src/infra/storage/supabase/SupabaseStorage.ts`
   - Table modules: `src/infra/storage/supabase/{auth,chains,sessions,history,rsip,betting,checkin,taskTimeStats,userSettings}.ts`
   - Mapping layer: `src/infra/storage/supabase/mappers.ts`
-- Local/offline implementation: `src/storage/localStorageAdapter.ts`
 - UI must not talk to Supabase directly; go through `useStorage()` -> domain hooks (`src/hooks/domains/`) -> services (`src/services/`) -> `MomentumStorage`.
 
 ### When You Change the Database (Checklist)
@@ -211,7 +202,7 @@ Momentum has no custom backend server: backend = Supabase (Postgres + RLS + SQL 
 4. Update app code to match:
    - `src/lib/database.types.ts` (regenerate/update to match schema)
    - affected mappers + storage modules in `src/infra/storage/supabase/`
-   - the `MomentumStorage` interface + `src/storage/localStorageAdapter.ts` if the interface changes
+   - the `MomentumStorage` interface if the interface changes
 5. If a migration introduces new columns, keep Supabase storage resilient to older schemas when reasonable (many modules already include missing-column fallbacks).
 
 ### Supabase CLI (Typical Workflow)

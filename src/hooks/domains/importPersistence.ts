@@ -12,7 +12,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 import type { MomentumStorage } from '../../storage/MomentumStorage';
 import { mergeCompletionHistory } from '../../utils/completionHistoryMerge';
 
@@ -25,7 +24,6 @@ export interface ImportChainsOptions {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState;
   exceptionRules?: ExceptionRule[];
 }
 
@@ -86,7 +84,6 @@ export async function persistImportedData(params: {
     () => storage.getRSIPTaskLinks(),
     (items) => storage.saveRSIPTaskLinks(items),
   );
-  if (options?.petState) await storage.savePetState(options.petState);
 }
 
 export function mergeImportedState(

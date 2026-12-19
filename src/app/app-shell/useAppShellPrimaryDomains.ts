@@ -1,5 +1,4 @@
 import { useChainsDomain } from '../../hooks/domains/useChainsDomain';
-import { usePetDomain } from '../../hooks/domains/usePetDomain';
 import { useRsipDomain } from '../../hooks/domains/useRsipDomain';
 import { useSafeSaveChains } from '../../hooks/domains/useSafeSaveChains';
 import { useSessionsDomain } from '../../hooks/domains/useSessionsDomain';
@@ -74,7 +73,6 @@ export function useAppShellPrimaryDomains(
   });
   useTaskLifecycleIntegration(rsipDomain.handleTaskEventIntegration);
 
-  const petDomain = usePetDomain();
   const sessionsDomain = useSessionsDomain({
     getState: getAppStateSnapshot,
     setState: state.setState,
@@ -96,7 +94,6 @@ export function useAppShellPrimaryDomains(
     onNavigateToFocus: () => navigationStore.getState().navigateToView('focus'),
     onNavigateToDashboard: () =>
       navigationStore.getState().navigateToDashboard(),
-    onPetTaskCompleted: petDomain.onTaskCompleted,
   });
   const activeSessionChain = state.activeSession
     ? state.chains.find((chain) => chain.id === state.activeSession?.chainId)
@@ -113,7 +110,6 @@ export function useAppShellPrimaryDomains(
     ...chainsDomain,
     ...rsipDomain,
     ...sessionsDomain,
-    petDomain,
     safelySaveChains,
   };
 }

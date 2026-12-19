@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useDashboardController } from '../../dashboard/useDashboardController';
 import { useRecycleBinDomain } from '../../../hooks/domains/useRecycleBinDomain';
 import { StorageContext } from '../../../storage/storageContextValue';
-import { StorageModeContext } from '../../../storage/storageModeContextValue';
 import type { MomentumStorage } from '../../../storage/MomentumStorage';
 import type { DeletedChain } from '../../../types';
 import {
@@ -54,21 +53,11 @@ const secondDeletedChain: DeletedChain = {
 };
 
 function createWrapper(storage: MomentumStorage) {
-  const storageMode = {
-    mode: storage.kind,
-    canUseSupabase: false,
-    isChoicePending: false,
-    setMode: vi.fn(),
-    dismissFirstLaunchHint: vi.fn(),
-  } as const;
-
   return function Wrapper({ children }: PropsWithChildren) {
     return (
-      <StorageModeContext.Provider value={storageMode}>
-        <StorageContext.Provider value={storage}>
-          {children}
-        </StorageContext.Provider>
-      </StorageModeContext.Provider>
+      <StorageContext.Provider value={storage}>
+        {children}
+      </StorageContext.Provider>
     );
   };
 }

@@ -132,17 +132,13 @@ function createBaseStorageMock(kind: Kind): MomentumStorage {
         has_checked_in_today: false,
       }),
     ),
-
-    // Pet
-    getPetState: vi.fn(async () => null),
-    savePetState: vi.fn(async () => undefined),
   };
 }
 
 export function createStorageMock(
   options: CreateStorageMockOptions = {},
 ): MomentumStorage {
-  const { kind = 'local', overrides = {} } = options;
+  const { kind = 'supabase', overrides = {} } = options;
   return {
     ...createBaseStorageMock(kind),
     ...overrides,
@@ -152,7 +148,19 @@ export function createStorageMock(
 export function createLocalStorageMock(
   overrides: Partial<MomentumStorage> = {},
 ): MomentumStorage {
-  return createStorageMock({ kind: 'local', overrides });
+  return createStorageMock({
+    kind: 'supabase',
+    overrides: {
+      capabilities: {
+        auth: false,
+        userSettings: false,
+        betting: false,
+        checkin: false,
+        cloudSync: false,
+      },
+      ...overrides,
+    },
+  });
 }
 
 export function createSupabaseStorageMock(

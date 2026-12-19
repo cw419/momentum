@@ -2,7 +2,6 @@ import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { StorageProvider } from '../StorageContext';
 import { useStorage } from '../useStorage';
-import { useStorageMode } from '../useStorageMode';
 
 const configured = vi.hoisted(() => ({ value: true }));
 const cloudStorage = vi.hoisted(() => ({ kind: 'supabase' as const }));
@@ -33,15 +32,7 @@ vi.mock('../../i18n', () => ({
 
 function Consumer() {
   const storage = useStorage();
-  const { mode, isChoicePending, setMode } = useStorageMode();
-  return (
-    <div>
-      <span data-testid="kind">{storage.kind}</span>
-      <span data-testid="mode">{mode}</span>
-      <span data-testid="choice">{String(isChoicePending)}</span>
-      <button onClick={() => setMode('local')}>local</button>
-    </div>
-  );
+  return <span data-testid="kind">{storage.kind}</span>;
 }
 
 describe('StorageProvider', () => {
@@ -63,17 +54,13 @@ describe('StorageProvider', () => {
     expect(realTimeSync.setStorage).toHaveBeenCalledWith(null);
   });
 
-  it('loads cloud storage by default and does not allow local mode', async () => {
+  it('loads cloud storage by default', async () => {
     render(
       <StorageProvider>
         <Consumer />
       </StorageProvider>,
     );
     await act(async () => vi.dynamicImportSettled());
-    expect(screen.getByTestId('kind')).toHaveTextContent('supabase');
-    expect(screen.getByTestId('mode')).toHaveTextContent('supabase');
-    expect(screen.getByTestId('choice')).toHaveTextContent('false');
-    screen.getByRole('button', { name: 'local' }).click();
     expect(screen.getByTestId('kind')).toHaveTextContent('supabase');
   });
 
@@ -86,7 +73,7 @@ describe('StorageProvider', () => {
     );
     expect(
       screen.getByText(
-        'Cloud configuration is missing. Check this installation.',
+        'Cloud configuration is missing. Check your Supabase environment settings.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText('protected')).not.toBeInTheDocument();

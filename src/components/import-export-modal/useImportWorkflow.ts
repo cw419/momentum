@@ -127,7 +127,6 @@ export function useImportWorkflow(params: {
         rsipRunHistory: parsed.rsipRunHistory,
         rsipExecutionRecords: parsed.rsipExecutionRecords,
         rsipTaskLinks: parsed.rsipTaskLinks,
-        petState: parsed.petState,
         exceptionRules: importedExceptionRules,
       });
       setImportStatus('success');

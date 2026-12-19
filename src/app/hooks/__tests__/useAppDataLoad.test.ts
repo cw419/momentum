@@ -239,77 +239,11 @@ describe('useAppDataLoad', () => {
     expect(navigationStore.getState().currentView).toBe('dashboard');
   });
 
-  it('should fix circular parent references and persist repaired chains', async () => {
-    const circular = createUnitChain({
-      id: 'circular-1',
-      parentId: 'circular-1',
-    });
-    navigationStore.getState().navigateToView('focus');
-    const storage = createLocalStorageMock({
-      getActiveChains: vi.fn(async () => [circular]),
-      getScheduledSessions: vi.fn(async () => []),
-      getActiveSession: vi.fn(async () => null),
-      getCompletionHistory: vi.fn(async () => []),
-      getRSIPNodes: vi.fn(async () => []),
-      getRSIPMeta: vi.fn(async () => ({})),
-      getTaskTimeStats: vi.fn(async () => []),
-      saveChains: vi.fn(async () => undefined),
-      cleanupExpiredDeletedChains: vi.fn(async () => 0),
-    });
-    const setState = vi.fn();
-
-    const { result } = renderHook(() =>
-      useAppDataLoad({
-        storage,
-        isInitialized: true,
-        setState,
-      }),
-    );
-
-    await waitFor(() => {
-      expect(result.current.isLoadingData).toBe(false);
-    });
-
-    expect(storage.saveChains).toHaveBeenCalledWith([
-      expect.objectContaining({
-        id: circular.id,
-        parentId: undefined,
-      }),
-    ]);
-
-    const stateUpdater = setState.mock.calls.at(-1)?.[0] as (
-      prev: ReturnType<typeof createAppState>,
-    ) => ReturnType<typeof createAppState>;
-    const next = stateUpdater(createAppState());
-    expect(navigationStore.getState().currentView).toBe('dashboard');
-    expect(next.scheduledSessions).toEqual([]);
-    expect(next.activeSession).toBeNull();
-    expect(next.completionHistory).toEqual([]);
-  });
-
-  it('should keep loading flow resilient when individual reads fail', async () => {
-    const storage = createLocalStorageMock({
+  it('does not overwrite state with empty data when cloud reads fail', async () => {
+    const storage = createSupabaseStorageMock({
       getActiveChains: vi.fn(async () => {
         throw new Error('chains failed');
       }),
-      getScheduledSessions: vi.fn(async () => {
-        throw new Error('sessions failed');
-      }),
-      getActiveSession: vi.fn(async () => {
-        throw new Error('active session failed');
-      }),
-      getCompletionHistory: vi.fn(async () => {
-        throw new Error('history failed');
-      }),
-      getRSIPNodes: vi.fn(async () => {
-        throw new Error('rsip nodes failed');
-      }),
-      getRSIPMeta: vi.fn(async () => {
-        throw new Error('rsip meta failed');
-      }),
-      getTaskTimeStats: vi.fn(async () => {
-        throw new Error('stats failed');
-      }),
     });
     const setState = vi.fn();
 
@@ -325,13 +259,6 @@ describe('useAppDataLoad', () => {
       expect(result.current.isLoadingData).toBe(false);
     });
 
-    const stateUpdater = setState.mock.calls.at(-1)?.[0] as (
-      prev: ReturnType<typeof createAppState>,
-    ) => ReturnType<typeof createAppState>;
-    const next = stateUpdater(createAppState());
-    expect(next.chains).toEqual([]);
-    expect(next.scheduledSessions).toEqual([]);
-    expect(next.activeSession).toBeNull();
-    expect(next.completionHistory).toEqual([]);
+    expect(setState).not.toHaveBeenCalled();
   });
 });

@@ -11,7 +11,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../types';
-import type { PetState } from '../types/pet';
 import { useI18n } from '../i18n';
 import { ImportExportModalView } from './ImportExportModalView';
 import type { ImportCallback } from './import-export-modal/types';
@@ -28,7 +27,6 @@ interface ImportExportModalContainerProps {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState | null;
   userPreferences?: unknown;
   onImport: ImportCallback;
   onClose: () => void;
@@ -52,13 +50,11 @@ export const ImportExportModalContainer: React.FC<
       rsipRunHistory: props.rsipRunHistory,
       rsipExecutionRecords: props.rsipExecutionRecords,
       rsipTaskLinks: props.rsipTaskLinks,
-      petState: props.petState,
       userPreferences: props.userPreferences,
     }),
     [
       props.chains,
       props.history,
-      props.petState,
       props.rsipExecutionRecords,
       props.rsipGroups,
       props.rsipMeta,

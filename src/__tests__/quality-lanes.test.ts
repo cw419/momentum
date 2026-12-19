@@ -87,7 +87,6 @@ describe('quality lane tooling', () => {
     expect(requiredChecks).toContain('npm run test:mutation:critical');
     expect(requiredChecks).not.toContain('npm run test:integration');
     expect(requiredChecks).not.toContain('npm run test:db');
-    expect(requiredChecks).toContain('npm run quality:rust');
 
     const jscpdIndex = requiredChecks?.indexOf('npm run quality:jscpd') ?? -1;
     const debtGateIndex =

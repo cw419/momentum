@@ -80,13 +80,3 @@ export const BettingModal = lazy(
     'BettingModal',
   ),
 );
-
-export const PetWidget = lazy(
-  lazyWithChunkRecovery(
-    () =>
-      import('../../components/pet/PetWidget').then((m) => ({
-        default: m.PetWidget,
-      })),
-    'PetWidget',
-  ),
-);

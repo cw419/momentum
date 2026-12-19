@@ -10,7 +10,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 
 type ChainDateFields =
   | 'createdAt'
@@ -56,16 +55,6 @@ type ExportedRSIPMeta = Omit<RSIPMeta, RSIPMetaDateFields> & {
   currentRunStartedAt?: string;
 };
 
-type ExportedPetState = Omit<
-  PetState,
-  'createdAt' | 'lastFedAt' | 'lastInteractedAt' | 'lastDecayCalculatedAt'
-> & {
-  createdAt: string;
-  lastFedAt: string;
-  lastInteractedAt: string;
-  lastDecayCalculatedAt: string;
-};
-
 type ExportedRSIPGroup = Omit<RSIPNodeGroup, 'createdAt'> & {
   createdAt: string;
 };
@@ -98,7 +87,6 @@ export interface MomentumExportDataV3 {
   rsipRunHistory?: ExportedRSIPRunRecord[];
   rsipExecutionRecords?: ExportedRSIPExecutionRecord[];
   rsipTaskLinks?: ExportedRSIPTaskLink[];
-  petState?: ExportedPetState;
   userPreferences?: unknown;
   exceptionRules?: unknown;
 }
@@ -167,16 +155,6 @@ export function toExportedRSIPMeta(meta: RSIPMeta): ExportedRSIPMeta {
     lastAddedAt: lastAddedAt?.toISOString(),
     lastTreeOpenedAt: toIsoOrUndefined(lastTreeOpenedAt),
     currentRunStartedAt: toIsoOrUndefined(currentRunStartedAt),
-  };
-}
-
-export function toExportedPetState(pet: PetState): ExportedPetState {
-  return {
-    ...pet,
-    createdAt: pet.createdAt.toISOString(),
-    lastFedAt: pet.lastFedAt.toISOString(),
-    lastInteractedAt: pet.lastInteractedAt.toISOString(),
-    lastDecayCalculatedAt: pet.lastDecayCalculatedAt.toISOString(),
   };
 }
 

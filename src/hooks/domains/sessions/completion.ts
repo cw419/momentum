@@ -13,7 +13,7 @@ import { normalizeUnknownError } from '../../../utils/errors/normalizeError';
 import type { TaskLifecycleEvent } from '../../../types';
 import type { TaskLifecycleEventPublisher } from '../../../services/task-lifecycle/TaskLifecycleEventBus';
 import { notifyTaskCompleted } from './sessionNotifications';
-import { createCompletionHistoryId } from '../../../utils/storage/history';
+import { createCompletionHistoryId } from '../../../utils/completionHistoryId';
 import {
   computeActualDuration,
   maybeIncrementGroupCycleCompletion,
@@ -66,7 +66,6 @@ interface CreateCompletionHandlersParams {
   activeSessionId: string | null;
   setActiveSessionId: (sessionId: string | null) => void;
   onNavigateToDashboard?: () => void;
-  onPetTaskCompleted?: (duration: number, wasSuccessful: boolean) => void;
   taskLifecycleEvents?: TaskLifecycleEventPublisher;
   tr: (zh: string, en: string) => string;
 }
@@ -85,7 +84,6 @@ export function createCompletionHandlers({
   activeSessionId,
   setActiveSessionId,
   onNavigateToDashboard,
-  onPetTaskCompleted,
   taskLifecycleEvents,
   tr,
 }: CreateCompletionHandlersParams) {
@@ -262,10 +260,6 @@ export function createCompletionHandlers({
         });
     }
 
-    if (onPetTaskCompleted && actualDuration) {
-      onPetTaskCompleted(actualDuration, true);
-    }
-
     publishTaskLifecycleEvent({
       type: 'task_completed',
       chainId: chain.id,
@@ -307,7 +301,6 @@ export function createCompletionHandlers({
         const { record } = result;
         if (record.wasSuccessful) {
           notifyTaskCompleted(chain.name, chain.currentStreak + 1);
-          onPetTaskCompleted?.(record.actualDuration ?? record.duration, true);
         }
         publishTaskLifecycleEvent({
           type: record.wasSuccessful ? 'task_completed' : 'task_interrupted',

@@ -4,7 +4,6 @@ import { navigationStore } from '../../stores/navigationStore';
 import {
   buildAppViewModel,
   buildDashboardViewModel,
-  buildPetViewModel,
   buildRsipViewModel,
   buildSessionViewModel,
 } from './viewModelBuilders';
@@ -127,6 +126,5 @@ export function useAppShellViewModels(
     dashboard,
     rsip,
     session,
-    pet: buildPetViewModel(domains.petDomain),
   };
 }

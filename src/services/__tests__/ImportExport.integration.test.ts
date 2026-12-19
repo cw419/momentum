@@ -8,7 +8,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 import { importExportService } from '../ImportExportService';
 
 describe('ImportExportService integration', () => {
@@ -137,25 +136,6 @@ describe('ImportExportService integration', () => {
       },
     ];
 
-    const petState: PetState = {
-      id: 'pet-1',
-      name: 'Pixel',
-      hunger: 20,
-      happiness: 80,
-      health: 95,
-      level: 3,
-      experience: 40,
-      stage: 'baby',
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      lastFedAt: new Date('2026-01-02T00:00:00.000Z'),
-      lastInteractedAt: new Date('2026-01-03T00:00:00.000Z'),
-      lastDecayCalculatedAt: new Date('2026-01-04T00:00:00.000Z'),
-      isVisible: true,
-      isMinimized: false,
-      position: { x: 88, y: 66 },
-      minimizedPosition: { x: 92, y: 2 },
-    };
-
     const exportData = importExportService.createExportData({
       chains: [parentChain, childChain],
       history: [historyEntry],
@@ -171,7 +151,6 @@ describe('ImportExportService integration', () => {
       rsipRunHistory,
       rsipExecutionRecords,
       rsipTaskLinks,
-      petState,
       exceptionRules: {
         rules: [
           { name: 'Take a break', type: 'pause_only', description: 'ok' },
@@ -181,7 +160,6 @@ describe('ImportExportService integration', () => {
     });
 
     expect(exportData.version).toBe('3.0');
-    expect(exportData.petState).toBeDefined();
     expect(exportData.rsipGroups).toHaveLength(1);
     expect(exportData.rsipPolicyLibrary).toHaveLength(1);
     expect(exportData.rsipRunHistory).toHaveLength(1);
@@ -203,7 +181,6 @@ describe('ImportExportService integration', () => {
     expect(imported.chains).toHaveLength(2);
     expect(imported.history).toHaveLength(1);
     expect(imported.exceptionRulesToImport).toHaveLength(1);
-    expect(imported.petState?.name).toBe('Pixel');
     expect(imported.rsipGroups).toHaveLength(1);
     expect(imported.rsipPolicyLibrary).toHaveLength(1);
     expect(imported.rsipRunHistory).toHaveLength(1);
@@ -296,7 +273,6 @@ describe('ImportExportService integration', () => {
     expect(imported.rsipRunHistory).toBeUndefined();
     expect(imported.rsipExecutionRecords).toBeUndefined();
     expect(imported.rsipTaskLinks).toBeUndefined();
-    expect(imported.petState).toBeUndefined();
   });
 
   test('skips invalid rsip execution/task link references and continues import', () => {

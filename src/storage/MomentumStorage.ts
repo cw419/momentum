@@ -6,7 +6,6 @@ import type {
   DailyPlanStore,
   HistoryStore,
   MaintenanceStore,
-  PetStore,
   RsipStore,
   SessionStore,
   StorageCapabilities,
@@ -26,8 +25,7 @@ export interface MomentumStorage
     UserSettingsGateway,
     BettingGateway,
     CheckinGateway,
-    DailyPlanStore,
-    PetStore {
-  readonly kind: 'local' | 'supabase';
+    DailyPlanStore {
+  readonly kind: 'supabase';
   readonly capabilities?: StorageCapabilities;
 }

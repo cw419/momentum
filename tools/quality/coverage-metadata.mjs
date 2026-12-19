@@ -33,7 +33,7 @@ export async function getCoverageWorkspaceHash(repoRoot) {
   const trackedDiff = spawnSync(
     'git',
     ['diff', '--binary', '--no-ext-diff', 'HEAD', '--', '.'],
-    { cwd: repoRoot },
+    { cwd: repoRoot, maxBuffer: 64 * 1024 * 1024 },
   );
   if ((trackedDiff.status ?? 1) !== 0) {
     throw new Error(

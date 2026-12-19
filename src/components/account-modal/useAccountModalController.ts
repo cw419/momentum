@@ -4,7 +4,6 @@ import type { GamblingSettings } from '../../domain/userSettings';
 import { useI18n } from '../../i18n';
 import { hasStorageCapability } from '../../storage/ports';
 import { useStorage } from '../../storage/useStorage';
-import { useStorageMode } from '../../storage/useStorageMode';
 import {
   getSafeErrorDetail,
   getSafeErrorDetailFromUnknown,
@@ -23,7 +22,6 @@ export function useAccountModalController(params: {
   onClose: () => void;
 }) {
   const storage = useStorage();
-  const storageMode = useStorageMode();
   const i18n = useI18n();
   const { language, tr } = i18n;
   const canUseAuth = hasStorageCapability(storage, 'auth');
@@ -196,7 +194,6 @@ export function useAccountModalController(params: {
 
   return {
     ...i18n,
-    ...storageMode,
     canUseAuth,
     user,
     userFullName,

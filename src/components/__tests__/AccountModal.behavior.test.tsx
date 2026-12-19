@@ -15,29 +15,6 @@ import { I18nProvider } from '../../i18n';
 import { StorageProvider } from '../../storage/StorageContext';
 import { AccountModal } from '../AccountModal';
 
-const isTauriRef = vi.hoisted(() => ({ value: false }));
-const storageModeMock = vi.hoisted(() => ({
-  mode: 'local' as 'local' | 'supabase',
-  canUseSupabase: true,
-  isChoicePending: false,
-  setMode: vi.fn(),
-  dismissFirstLaunchHint: vi.fn(),
-}));
-
-vi.mock('../../utils/platform', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../utils/platform')>();
-  return {
-    ...actual,
-    get isTauri() {
-      return isTauriRef.value;
-    },
-  };
-});
-
-vi.mock('../../storage/useStorageMode', () => ({
-  useStorageMode: () => storageModeMock,
-}));
-
 type Deferred<T> = {
   promise: Promise<T>;
   resolve: (value: T) => void;
@@ -93,7 +70,14 @@ function createSupabaseStorage(overrides: Record<string, unknown> = {}) {
 
 function createLocalStorage() {
   return {
-    kind: 'local' as const,
+    kind: 'supabase' as const,
+    capabilities: {
+      auth: false,
+      userSettings: false,
+      betting: false,
+      checkin: false,
+      cloudSync: false,
+    },
   };
 }
 
@@ -115,11 +99,6 @@ function renderAccountModal(storage: TestStorage, onClose = vi.fn()) {
 describe('AccountModal behavior', () => {
   beforeEach(() => {
     localStorage.setItem('language', 'en');
-    isTauriRef.value = false;
-    storageModeMock.mode = 'local';
-    storageModeMock.canUseSupabase = true;
-    storageModeMock.setMode.mockReset();
-    storageModeMock.dismissFirstLaunchHint.mockReset();
   });
 
   it('renders local-mode copy in english without garbled characters', () => {
@@ -354,29 +333,5 @@ describe('AccountModal behavior', () => {
       await screen.findByText('Sign out failed. Please try again.'),
     ).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('shows that account data uses cloud sync in tauri', () => {
-    isTauriRef.value = true;
-    storageModeMock.mode = 'supabase';
-
-    renderAccountModal(createSupabaseStorage());
-
-    expect(screen.getByText('Cloud sync')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Desktop and web use the same cloud account. Your pet stays on this device.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryAllByRole('radio')).toHaveLength(2);
-  });
-
-  it('does not expose a local fallback when cloud configuration is unavailable', () => {
-    isTauriRef.value = true;
-    storageModeMock.canUseSupabase = false;
-
-    renderAccountModal(createLocalStorage());
-
-    expect(screen.queryAllByRole('radio')).toHaveLength(2);
   });
 });

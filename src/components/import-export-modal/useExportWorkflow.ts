@@ -10,7 +10,6 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 import { exceptionRuleManager } from '../../services/ExceptionRuleManager';
 import {
   importExportService,
@@ -30,7 +29,6 @@ export function useExportWorkflow(data: {
   rsipRunHistory?: RSIPRunRecord[];
   rsipExecutionRecords?: RSIPExecutionRecord[];
   rsipTaskLinks?: RSIPTaskLink[];
-  petState?: PetState | null;
   userPreferences?: unknown;
 }) {
   const file = getPlatformCapabilityCenter().file;

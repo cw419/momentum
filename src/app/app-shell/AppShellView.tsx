@@ -1,10 +1,8 @@
 import { Suspense } from 'react';
 import { ActiveSessionBar } from '../../components/ActiveSessionBar';
 import { Dashboard } from '../../components/Dashboard';
-import { MobileBottomNav } from '../../components/mobile/MobileBottomNav';
 import { useI18n } from '../../i18n';
 import { fireAndForget as runAsync } from '../../utils/fireAndForget';
-import { isTauriMobile } from '../../utils/platform';
 import { AppShellProfiler } from './AppShellProfiler';
 import { LoadingFallback } from './LoadingFallback';
 import type { AppShellViewProps } from './types';
@@ -15,7 +13,6 @@ import {
   ChainEditor,
   FocusMode,
   GroupView,
-  PetWidget,
   RSIPView,
   TaskGroupEditor,
 } from './lazyViews';
@@ -25,11 +22,8 @@ export function AppShellView({
   dashboard,
   rsip,
   session,
-  pet,
 }: AppShellViewProps) {
   const { tr } = useI18n();
-  const shouldShowPetWidget =
-    app.isInitialized && app.currentView === 'dashboard';
 
   const renderAuxiliaryJudgment = () => {
     const auxiliaryJudgmentChain = session.auxiliaryJudgmentChain;
@@ -244,7 +238,6 @@ export function AppShellView({
                 rsipRunHistory={rsip.runHistory}
                 rsipExecutionRecords={rsip.executionRecords}
                 rsipTaskLinks={rsip.taskLinks}
-                petState={pet.pet}
               />
             </AppShellProfiler>
             {renderAuxiliaryJudgment()}
@@ -254,16 +247,7 @@ export function AppShellView({
   };
 
   return (
-    <div
-      style={
-        isTauriMobile
-          ? {
-              paddingTop: 'env(safe-area-inset-top)',
-              paddingBottom: 'env(safe-area-inset-bottom)',
-            }
-          : undefined
-      }
-    >
+    <div>
       <a
         href="#main"
         onClick={() => document.getElementById('main')?.focus()}
@@ -285,29 +269,9 @@ export function AppShellView({
             onOpenFocus={() => app.onNavigateToView('focus')}
             onPause={session.handlePauseSession}
             onResume={session.handleResumeSession}
-            isMobile={isTauriMobile}
+            isMobile={false}
           />
         )}
-
-      {shouldShowPetWidget && (
-        <Suspense fallback={null}>
-          <AppShellProfiler id="pet-widget">
-            <PetWidget
-              pet={pet.pet}
-              mood={pet.mood}
-              isLoading={pet.isLoading}
-              hasPet={pet.hasPet}
-              onCreatePet={pet.createPet}
-              onFeedPet={pet.feedPet}
-              onUpdatePosition={pet.updatePosition}
-              onUpdateMinimizedPosition={pet.updateMinimizedPosition}
-              onToggleVisibility={pet.toggleVisibility}
-              onMinimize={pet.minimize}
-              onExpand={pet.expand}
-            />
-          </AppShellProfiler>
-        </Suspense>
-      )}
 
       {session.bettingModal.isOpen && session.bettingModal.sessionId && (
         <Suspense fallback={null}>
@@ -322,15 +286,6 @@ export function AppShellView({
             taskDuration={session.bettingModal.taskDuration}
           />
         </Suspense>
-      )}
-
-      {isTauriMobile && (
-        <MobileBottomNav
-          currentView={app.currentView}
-          hasActiveSession={app.hasActiveSession}
-          onNavigate={app.onNavigateToView}
-          onOpenSettings={() => undefined}
-        />
       )}
     </div>
   );

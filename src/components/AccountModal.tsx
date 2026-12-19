@@ -1,11 +1,9 @@
 import type React from 'react';
 import { AlertCircle, User } from 'lucide-react';
 import { useFocusTrap } from '../hooks/useFocusTrap';
-import { isTauri } from '../utils/platform';
 import { fireAndForget } from '../utils/fireAndForget';
 import { AccountModalHeader } from './account-modal/AccountModalHeader';
 import { AccountModalLanguageSection } from './account-modal/AccountModalLanguageSection';
-import { AccountModalStorageSection } from './account-modal/AccountModalStorageSection';
 import { AccountModalUserContent } from './account-modal/AccountModalUserContent';
 import { useAccountModalController } from './account-modal/useAccountModalController';
 import { NotificationToggle } from './NotificationToggle';
@@ -132,15 +130,6 @@ export const AccountModal: React.FC<AccountModalProps> = ({
             setLanguage={controller.setLanguage}
             t={controller.t}
           />
-          {isTauri && (
-            <AccountModalStorageSection
-              mode={controller.mode}
-              canUseSupabase={controller.canUseSupabase}
-              tr={controller.tr}
-              onSwitchToLocal={() => controller.setMode('local')}
-              onSwitchToSupabase={() => controller.setMode('supabase')}
-            />
-          )}
           <NotificationToggle placement="settings" />
           {accountContent}
         </div>

@@ -1,7 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { MomentumStorage } from './MomentumStorage';
 import { StorageContext } from './storageContextValue';
-import { StorageModeContext } from './storageModeContextValue';
 import { isSupabaseConfigured } from '../utils/supabaseConfig';
 import { realTimeSyncService } from '../services/RealTimeSyncService';
 import { RecycleBinService } from '../services/RecycleBinService';
@@ -22,7 +21,6 @@ export function StorageProvider({ storage, children }: StorageProviderProps) {
   );
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const mode = storage?.kind ?? 'supabase';
 
   useEffect(() => {
     if (storage || !isSupabaseConfigured) return;
@@ -47,16 +45,6 @@ export function StorageProvider({ storage, children }: StorageProviderProps) {
   }, [storage, attempt]);
 
   const resolvedStorage = storage ?? dynamicStorage;
-  const storageModeContextValue = useMemo(
-    () => ({
-      mode,
-      canUseSupabase: isSupabaseConfigured,
-      isChoicePending: false,
-      setMode: () => {},
-      dismissFirstLaunchHint: () => {},
-    }),
-    [mode],
-  );
 
   useEffect(() => {
     if (!resolvedStorage) return;
@@ -81,8 +69,8 @@ export function StorageProvider({ storage, children }: StorageProviderProps) {
           <p className="text-sm text-gray-500 dark:text-slate-400">
             {!isSupabaseConfigured
               ? tr(
-                  '云端配置缺失，请检查安装版本。',
-                  'Cloud configuration is missing. Check this installation.',
+                  '云端配置缺失，请检查配置。',
+                  'Cloud configuration is missing. Check your Supabase environment settings.',
                 )
               : loadError
                 ? tr(
@@ -105,10 +93,8 @@ export function StorageProvider({ storage, children }: StorageProviderProps) {
   }
 
   return (
-    <StorageModeContext.Provider value={storageModeContextValue}>
-      <StorageContext.Provider value={resolvedStorage}>
-        {children}
-      </StorageContext.Provider>
-    </StorageModeContext.Provider>
+    <StorageContext.Provider value={resolvedStorage}>
+      {children}
+    </StorageContext.Provider>
   );
 }

@@ -1,6 +1,5 @@
 import type { MomentumStorage } from '../../storage/MomentumStorage';
 import { runMigration } from '../../utils/migration';
-import type { MigrationResult as DataMigrationResult } from '../../utils/data-migration/types';
 import { exceptionRuleMigration } from '../ExceptionRuleMigration';
 import type {
   MigrationProgress,
@@ -21,11 +20,6 @@ class MigrationCoordinator {
 
   async runStartupMigrations(): Promise<void> {
     await runMigration();
-  }
-
-  async runDataMigrations(): Promise<DataMigrationResult> {
-    const { dataMigrationManager } = await import('../../utils/dataMigration');
-    return dataMigrationManager.migrateAll();
   }
 
   async needsExceptionRuleMigration(): Promise<boolean> {

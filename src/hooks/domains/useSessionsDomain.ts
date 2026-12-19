@@ -6,7 +6,7 @@
  * - 预约任务（ScheduledSession）
  * - 开始/完成/中断/暂停/恢复任务会话
  * - 处理任务群（Group）的循环执行逻辑
- * - 集成赌博模式（Betting）和宠物系统（Pet）
+ * - 集成赌博模式（Betting）
  * - 记录完成历史和时间统计
  *
  * @see docs/guides/ARCHITECTURE.md - 架构总览
@@ -47,8 +47,6 @@ interface UseSessionsDomainParams {
   onNavigateToFocus: () => void;
   onNavigateToDashboard: () => void;
 
-  // Pet system callback (optional)
-  onPetTaskCompleted?: (duration: number, wasSuccessful: boolean) => void;
   taskLifecycleEvents?: TaskLifecycleEventPublisher;
 }
 
@@ -68,7 +66,6 @@ export function useSessionsDomain({
   setShowAuxiliaryJudgment,
   onNavigateToFocus,
   onNavigateToDashboard,
-  onPetTaskCompleted,
   taskLifecycleEvents = taskLifecycleEventBus,
 }: UseSessionsDomainParams) {
   const { tr } = useI18n();
@@ -117,7 +114,6 @@ export function useSessionsDomain({
     activeSessionId,
     setActiveSessionId,
     onNavigateToDashboard,
-    onPetTaskCompleted,
     taskLifecycleEvents,
     tr,
   });

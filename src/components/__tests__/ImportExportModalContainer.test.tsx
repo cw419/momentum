@@ -271,7 +271,14 @@ describe('ImportExportModalContainer', () => {
       exceptionRulesToImport: [],
     });
     useStorageMock.mockReturnValue({
-      kind: 'local',
+      kind: 'supabase',
+      capabilities: {
+        auth: false,
+        userSettings: false,
+        betting: false,
+        checkin: false,
+        cloudSync: false,
+      },
     });
     const onImport = vi.fn(async () => undefined);
 

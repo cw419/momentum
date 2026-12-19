@@ -6,14 +6,10 @@ import { hasStorageCapability } from '../../storage/ports';
 import { fireAndForget } from '../../utils/fireAndForget';
 import { migrateCompletionHistoryForTiming } from '../../utils/completionHistoryTimingMigration';
 import { toError } from '../../utils/errorMessage';
-import { isDev } from '../../utils/env';
 import { logger } from '../../utils/logger';
 import { runWhenIdle } from '../../utils/runWhenIdle';
 import { isSessionExpired } from '../../utils/time';
-import {
-  cleanupExpiredDeletedChains,
-  runDevDataMigration,
-} from './appDataLoadHelpers';
+import { cleanupExpiredDeletedChains } from './appDataLoadHelpers';
 import { navigationStore } from '../../stores/navigationStore';
 import { closeOverdueDailyPlans } from '../../utils/dailyPlans';
 import { loadAppDataSnapshot } from './appDataSnapshot';
@@ -95,42 +91,6 @@ export function useAppDataLoad({
           (session) => !isSessionExpired(session.expiresAt),
         );
 
-        // Check and fix circular reference data.
-        const hasCircularReferences = chains.some(
-          (chain) => chain.parentId === chain.id,
-        );
-        if (hasCircularReferences && storage.kind === 'local') {
-          logger.debug('APP_SHELL', 'Detected circular reference data; fixing');
-          const fixedChains = chains.map((chain) => {
-            if (chain.parentId === chain.id) {
-              logger.debug(
-                'APP_SHELL',
-                `Fixed circular reference for chain ${chain.name}`,
-              );
-              return { ...chain, parentId: undefined };
-            }
-            return chain;
-          });
-
-          // Persist the fixed data before continuing.
-          await storage.saveChains(fixedChains);
-          logger.info(
-            'APP_SHELL',
-            'Circular reference data fix completed and saved',
-          );
-
-          setState((prev) => ({
-            ...prev,
-            chains: fixedChains,
-            chainsRevision: prev.chainsRevision + 1,
-            scheduledSessions: [],
-            activeSession: null,
-            completionHistory: [],
-          }));
-          navigationStore.getState().navigateToDashboard();
-          return;
-        }
-
         logger.debug('APP_SHELL', 'Loaded chain data', {
           count: chains.length,
         });
@@ -141,15 +101,6 @@ export function useAppDataLoad({
         // Legacy timing defaults are a read projection, not a startup write.
         const { updatedHistory: migratedCompletionHistory } =
           migrateCompletionHistoryForTiming(completionHistory, chains);
-
-        // Run full data migration (dev-only) to validate data.
-        if (isDev && storage.kind === 'local') {
-          runWhenIdle(() => {
-            fireAndForget(runDevDataMigration(), {
-              label: 'APP_SHELL data migration',
-            });
-          }, 5000);
-        }
 
         const closedDailyPlans = closeOverdueDailyPlans(dailyPlans);
         if (

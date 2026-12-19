@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { ActiveSession, Chain } from '../../../types';
 import type { MomentumStorage } from '../../../storage/MomentumStorage';
 import { systemNotificationService } from '../../../services/platform/SystemNotificationService';
-import { forwardTimerManager } from '../../../utils/forwardTimer';
 import { soundManager } from '../../../utils/soundManager';
 import { useI18n } from '../../../i18n';
 import { fireAndForget } from '../../../utils/fireAndForget';
@@ -56,44 +55,18 @@ export function useFocusTimers({
   useEffect(() => {
     if (!isDurationless) return;
 
-    const sessionId = `${session.chainId}_${session.startedAt.getTime()}`;
-
-    if (
-      storage.kind !== 'supabase' &&
-      !forwardTimerManager.hasTimer(sessionId)
-    ) {
-      forwardTimerManager.startTimer(sessionId);
-    }
-
     const updateForwardTimer = () => {
-      if (
-        storage.kind !== 'supabase' &&
-        session.isPaused &&
-        !forwardTimerManager.isPaused(sessionId)
-      ) {
-        forwardTimerManager.pauseTimer(sessionId);
-      } else if (
-        storage.kind !== 'supabase' &&
-        !session.isPaused &&
-        forwardTimerManager.isPaused(sessionId)
-      ) {
-        forwardTimerManager.resumeTimer(sessionId);
-      }
-
-      const elapsed =
-        storage.kind === 'supabase'
-          ? Math.max(
-              0,
-              Math.floor(
-                ((session.isPaused
-                  ? (session.pausedAt?.getTime() ?? Date.now())
-                  : Date.now()) -
-                  session.startedAt.getTime() -
-                  session.totalPausedTime) /
-                  1000,
-              ),
-            )
-          : forwardTimerManager.getCurrentElapsed(sessionId);
+      const elapsed = Math.max(
+        0,
+        Math.floor(
+          ((session.isPaused
+            ? (session.pausedAt?.getTime() ?? Date.now())
+            : Date.now()) -
+            session.startedAt.getTime() -
+            session.totalPausedTime) /
+            1000,
+        ),
+      );
       setForwardElapsedSeconds(elapsed);
 
       if (chain.minimumDuration && chain.minimumDuration > 0) {
@@ -117,7 +90,7 @@ export function useFocusTimers({
     return () => {
       clearInterval(interval);
     };
-  }, [chain.minimumDuration, isDurationless, session, storage.kind]);
+  }, [chain.minimumDuration, isDurationless, session]);
 
   useEffect(() => {
     if (isDurationless) return;

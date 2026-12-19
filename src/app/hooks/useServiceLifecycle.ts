@@ -8,7 +8,6 @@ import { ruleStateManager } from '../../services/RuleStateManager';
 import { migrationCoordinator } from '../../services/migration';
 import { systemRuntime } from '../../services/runtime';
 import { initializeRuleSystem } from '../../utils/initializeRuleSystem';
-import { checkForUpdates } from '../../utils/platform-adapters/updater';
 
 interface ServiceLifecycleResult {
   isInitialized: boolean;
@@ -57,7 +56,6 @@ export function useServiceLifecycle(): ServiceLifecycleResult {
       fireAndForget(migrationCoordinator.runStartupMigrations(), {
         label: 'startup-migrations',
       });
-      fireAndForget(checkForUpdates(), { label: 'updater-check' });
     };
 
     const requestIdleCallbackFn = window.requestIdleCallback;

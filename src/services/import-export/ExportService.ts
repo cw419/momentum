@@ -9,13 +9,11 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
 } from '../../types';
-import type { PetState } from '../../types/pet';
 
 import {
   type MomentumExportDataV3,
   toExportedChain,
   toExportedCompletionHistory,
-  toExportedPetState,
   toExportedRSIPExecutionRecord,
   toExportedRSIPGroup,
   toExportedRSIPLibraryEntry,
@@ -36,7 +34,6 @@ export class ExportService {
     rsipRunHistory?: RSIPRunRecord[];
     rsipExecutionRecords?: RSIPExecutionRecord[];
     rsipTaskLinks?: RSIPTaskLink[];
-    petState?: PetState | null;
     userPreferences?: unknown;
     exceptionRules?: unknown;
   }): MomentumExportDataV3 {
@@ -50,7 +47,6 @@ export class ExportService {
       rsipRunHistory,
       rsipExecutionRecords,
       rsipTaskLinks,
-      petState,
       userPreferences,
       exceptionRules,
     } = params;
@@ -75,7 +71,6 @@ export class ExportService {
       rsipTaskLinks: rsipTaskLinks
         ? rsipTaskLinks.map(toExportedRSIPTaskLink)
         : undefined,
-      petState: petState ? toExportedPetState(petState) : undefined,
       userPreferences,
       exceptionRules,
     };

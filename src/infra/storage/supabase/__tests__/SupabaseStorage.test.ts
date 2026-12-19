@@ -99,13 +99,6 @@ const checkinApiMocks = vi.hoisted(() => ({
   getUserCheckinStats: vi.fn(),
 }));
 
-const storageUtilsMocks = vi.hoisted(() => ({
-  storage: {
-    getPetState: vi.fn(),
-    savePetState: vi.fn(),
-  },
-}));
-
 vi.mock('../../../../lib/supabase', () => supabaseLibMocks);
 vi.mock('../retry', () => retryMocks);
 vi.mock('../chains', () => chainsApiMocks);
@@ -118,7 +111,6 @@ vi.mock('../auth', () => authApiMocks);
 vi.mock('../userSettings', () => userSettingsApiMocks);
 vi.mock('../betting', () => bettingApiMocks);
 vi.mock('../checkin', () => checkinApiMocks);
-vi.mock('../../../../utils/storage', () => storageUtilsMocks);
 
 import { SupabaseStorage } from '../SupabaseStorage';
 
@@ -233,9 +225,6 @@ describe('supabase/SupabaseStorage', () => {
       ok: true,
       value: {},
     });
-
-    storageUtilsMocks.storage.getPetState.mockResolvedValue(null);
-    storageUtilsMocks.storage.savePetState.mockResolvedValue(undefined);
   });
 
   it('deduplicates concurrent read requests and clears pending request after resolve', async () => {

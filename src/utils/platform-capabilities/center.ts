@@ -1,4 +1,3 @@
-import { isTauriMobile } from '../platform';
 import {
   getFileAdapter,
   getHapticsAdapter,
@@ -12,8 +11,7 @@ import type { PlatformCapabilityCenter, PlatformCapabilities } from './types';
 import { createWindowCapability } from './windowCapability';
 
 function toPlacement(supported: boolean): 'topbar' | 'settings' | 'hidden' {
-  if (!supported) return 'hidden';
-  return isTauriMobile ? 'settings' : 'topbar';
+  return supported ? 'topbar' : 'hidden';
 }
 
 class PlatformCapabilityCenterImpl implements PlatformCapabilityCenter {

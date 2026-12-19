@@ -6,7 +6,7 @@ import {
   toNumber,
   toOptionalStringFromTruthy,
 } from '../../../serialization/primitives';
-import { createCompletionHistoryId } from '../../../utils/storage/history';
+import { createCompletionHistoryId } from '../../../utils/completionHistoryId';
 
 function mapImportedCompletionHistoryEntry(
   raw: unknown,

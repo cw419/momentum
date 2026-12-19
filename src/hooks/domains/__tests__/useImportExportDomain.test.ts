@@ -5,7 +5,6 @@ import type { AppState } from '../../../types';
 import {
   createAppState,
   createLocalStorageMock,
-  createPetState,
   createSupabaseStorageMock,
   createUnitChain,
 } from '../../../test/factories';
@@ -72,7 +71,6 @@ describe('useImportExportDomain', () => {
       }),
     );
 
-    const pet = createPetState({ id: 'pet-imported', name: 'Nori' });
     const rsipGroups = [
       {
         id: 'group-1',
@@ -139,7 +137,6 @@ describe('useImportExportDomain', () => {
       getRSIPTaskLinks: vi.fn(async () => []),
       saveRSIPTaskLinks: vi.fn(async () => undefined),
       appendRSIPExecutionRecord: vi.fn(async () => undefined),
-      savePetState: vi.fn(async () => undefined),
     });
     const safelySaveChains = vi.fn(async () => undefined);
 
@@ -179,7 +176,6 @@ describe('useImportExportDomain', () => {
         rsipRunHistory,
         rsipExecutionRecords,
         rsipTaskLinks,
-        petState: pet,
       });
     });
 
@@ -202,7 +198,6 @@ describe('useImportExportDomain', () => {
       rsipExecutionRecords[0],
     );
     expect(storage.saveRSIPTaskLinks).toHaveBeenCalledWith(rsipTaskLinks);
-    expect(storage.savePetState).toHaveBeenCalledWith(pet);
     expect(queryOptimizer.onDataChange).toHaveBeenCalledWith('chains');
     expect(stateRef.getState().chains).toEqual([existing, imported]);
     expect(stateRef.getState().completionHistory).toEqual(history);

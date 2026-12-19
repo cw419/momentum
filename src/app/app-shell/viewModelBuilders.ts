@@ -18,7 +18,6 @@ import { queryOptimizer } from '../../utils/queryOptimizer';
 import type {
   AppShellAppViewModel,
   AppShellDashboardViewModel,
-  AppShellPetViewModel,
   AppShellRsipViewModel,
   AppShellSessionViewModel,
   ImportChainsOptions,
@@ -294,10 +293,4 @@ export function buildSessionViewModel(
     handleAuxiliaryJudgmentFailure: inputs.handleAuxiliaryJudgmentFailure,
     handleAuxiliaryJudgmentAllow: inputs.handleAuxiliaryJudgmentAllow,
   };
-}
-
-export function buildPetViewModel(
-  petDomain: AppShellPetViewModel,
-): AppShellPetViewModel {
-  return petDomain;
 }
