@@ -12,6 +12,7 @@ type SerializedDailyPlanItem = Partial<DailyPlanItem> & {
   dailyPlanId: string;
   chainId: string;
   createdAt?: string | Date | null;
+  note?: string | null;
   startedAt?: string | Date | null;
   completedAt?: string | Date | null;
   completionHistoryId?: string | null;
@@ -42,6 +43,10 @@ function decodeItem(
   raw: SerializedDailyPlanItem,
   dailyPlanId: string,
 ): DailyPlanItem {
+  const note =
+    typeof raw.note === 'string' && raw.note.trim().length > 0
+      ? raw.note.trim()
+      : undefined;
   return {
     id: raw.id,
     dailyPlanId,
@@ -50,6 +55,7 @@ function decodeItem(
       ? (raw.status as DailyPlanItemStatus)
       : 'pending',
     createdAt: parseTruthyDateOrNow(raw.createdAt),
+    note,
     startedAt: parseDateOrUndefined(raw.startedAt),
     completedAt: parseDateOrUndefined(raw.completedAt),
     completionHistoryId:

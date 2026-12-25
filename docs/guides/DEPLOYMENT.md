@@ -59,7 +59,18 @@
 
 - `VITE_SUPABASE_URL`: Supabase 项目URL
 - `VITE_SUPABASE_ANON_KEY`: Supabase 匿名密钥
-- `NODE_VERSION`: 18
+- `VITE_APP_ENV`: 自动由 `netlify.toml` 按部署上下文注入（`production` / `staging`）
+- `NODE_VERSION`: 20.19.0
+
+## 🧪 Netlify 正式版与测试版双环境隔离
+
+为了让未合并到 `main` 的改动停留在独立测试 APP 上、不干扰日常使用：
+
+1. **开启测试分支部署**：在 Netlify 控制台 → `Site configuration` → `Build & deploy` → `Continuous deployment` → `Branches and deploy contexts`，将 `Branch deploys` 设为指定分支（例如 `new-feature-branch` 或 `staging`）。推送该分支后会自动部署到独立网址 `https://<branch>--<site>.netlify.app`，顶部自动展示 `测试环境 (Staging)` 标识条，标签页标题自动带有 `[TEST]` 前缀。
+2. **隔离测试数据库（推荐）**：在 Supabase 免费额度内创建第二个测试项目，并在 Netlify `Environment variables` 中按 Deploy Context 分别配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`：
+   - **Production**：指向正式 Supabase 项目
+   - **Branch deploys / Deploy previews**：指向测试 Supabase 项目（并同步 migrations）
+   - 若暂不建第二个库，也可在测试网址登录独立测试账号（不同子域名天然隔离浏览器 `localStorage`）。
 
 ## 🔧 配置文件
 

@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { AuthWrapper } from './components/AuthWrapper';
 import { ChunkLoadErrorBoundary } from './components/ChunkLoadErrorBoundary';
+import { StagingBanner } from './components/shared/StagingBanner';
 import { useI18n } from './i18n';
 import { lazyWithChunkRecovery } from './utils/lazyWithChunkRecovery';
 
@@ -31,6 +32,7 @@ function AppShellLoadingFallback() {
 export default function AppShell() {
   return (
     <ChunkLoadErrorBoundary>
+      <StagingBanner />
       <AuthWrapper>
         <Suspense fallback={<AppShellLoadingFallback />}>
           <AppShellContainer />

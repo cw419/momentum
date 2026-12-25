@@ -14,6 +14,8 @@ interface Props {
   history: CompletionHistory[];
   completedPlanItems: DailyPlanItem[];
   chainById: Map<string, Chain>;
+  selectedDate?: string;
+  onSelectDate?: (date: string) => void;
   tr: (zh: string, en: string) => string;
 }
 
@@ -85,9 +87,12 @@ export function CompletedPlanTimeline({
   history,
   completedPlanItems,
   chainById,
+  selectedDate: controlledDate,
+  onSelectDate,
   tr,
 }: Props) {
-  const [selectedDate, setSelectedDate] = useState(() => localDate(new Date()));
+  const [internalDate, setInternalDate] = useState(() => localDate(new Date()));
+  const selectedDate = controlledDate ?? internalDate;
   const [expandedEvent, setExpandedEvent] = useState<ExpandedEvent | null>(
     null,
   );
@@ -113,7 +118,11 @@ export function CompletedPlanTimeline({
   };
 
   const selectDate = (date: string) => {
-    setSelectedDate(date);
+    if (onSelectDate) {
+      onSelectDate(date);
+    } else {
+      setInternalDate(date);
+    }
     setExpandedEvent(null);
   };
 

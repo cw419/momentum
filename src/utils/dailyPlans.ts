@@ -1,4 +1,19 @@
-import type { DailyPlan, DailyPlanItem, DailyPlanItemStatus } from '../types';
+import type {
+  Chain,
+  DailyPlan,
+  DailyPlanItem,
+  DailyPlanItemStatus,
+} from '../types';
+
+export function formatChainDurationLabel(
+  chain: Pick<Chain, 'duration' | 'isDurationless'>,
+  tr: (zh: string, en: string) => string,
+): string {
+  if (chain.isDurationless || chain.duration <= 0) {
+    return tr('自由计时', 'Open');
+  }
+  return `${chain.duration}min`;
+}
 
 export function getLocalPlanDate(now: Date = new Date()): string {
   const year = now.getFullYear();
@@ -114,6 +129,31 @@ export function setPlanItemStarted(
     ...plan,
     items: plan.items.map((item) =>
       item.id === itemId ? { ...item, startedAt } : item,
+    ),
+  };
+}
+
+export function updatePlanItemNote(
+  plan: DailyPlan,
+  itemId: string,
+  note: string,
+): DailyPlan {
+  const trimmed = note.trim();
+  return {
+    ...plan,
+    items: plan.items.map((item) =>
+      item.id === itemId
+        ? { ...item, note: trimmed.length > 0 ? trimmed : undefined }
+        : item,
+    ),
+  };
+}
+
+export function removePlanItemById(plan: DailyPlan, itemId: string): DailyPlan {
+  return {
+    ...plan,
+    items: plan.items.filter(
+      (item) => !(item.id === itemId && item.status === 'pending'),
     ),
   };
 }

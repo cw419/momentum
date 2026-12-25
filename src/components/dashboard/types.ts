@@ -40,6 +40,8 @@ export interface DashboardProps {
   onStartChain: (chainId: string) => void;
   onAddPlanUnits: (chainId: string, count: number) => Promise<void>;
   onRemovePlanUnits: (chainId: string, count: number) => Promise<void>;
+  onRemovePlanItem?: (itemId: string) => Promise<void>;
+  onUpdatePlanItemNote?: (itemId: string, note: string) => Promise<void>;
   onStartPlanItem: (chainId: string, itemId: string) => Promise<void>;
   onScheduleChain: (chainId: string) => void;
   onViewChainDetail: (chainId: string) => void;

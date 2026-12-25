@@ -10,6 +10,8 @@ export interface DailyPlanItem {
   chainId: string;
   status: DailyPlanItemStatus;
   createdAt: Date;
+  /** Optional per-day note for this specific planned unit (distinct from Chain.description). */
+  note?: string;
   /** The most recent actual focus-session start for this planned unit. */
   startedAt?: Date;
   completedAt?: Date;

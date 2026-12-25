@@ -3,6 +3,7 @@ export const LOCAL_STORAGE_KEYS = {
   THEME: 'theme',
   LANGUAGE: 'language',
   NOTIFICATIONS_ENABLED: 'notifications_enabled',
+  WEEKLY_FOCUS_GOAL_MINUTES: 'momentum:weekly-focus-goal-minutes',
 
   // Ephemeral UI State
   RSIP_CANVAS_STATE: 'momentum:rsip-canvas-state',

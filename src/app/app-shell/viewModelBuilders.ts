@@ -55,6 +55,8 @@ interface BuildDashboardViewModelInputs {
   handleCompleteGoalChain: (chainId: string) => Promise<void>;
   addUnits: (chainId: string, count: number) => Promise<void>;
   removeUnits: (chainId: string, count: number) => Promise<void>;
+  removePlanItem: (itemId: string) => Promise<void>;
+  updatePlanItemNote: (itemId: string, note: string) => Promise<void>;
   startPlanItem: (chainId: string, itemId: string) => Promise<void>;
   handleCancelScheduledSession: (chainId: string) => void;
   handleCompleteBooking: (chainId: string) => void;
@@ -212,6 +214,8 @@ export function buildDashboardViewModel(
     handleCompleteGoalChain: inputs.handleCompleteGoalChain,
     addUnits: inputs.addUnits,
     removeUnits: inputs.removeUnits,
+    removePlanItem: inputs.removePlanItem,
+    updatePlanItemNote: inputs.updatePlanItemNote,
     startPlanItem: inputs.startPlanItem,
     handleCancelScheduledSession: inputs.handleCancelScheduledSession,
     handleCompleteBooking: inputs.handleCompleteBooking,

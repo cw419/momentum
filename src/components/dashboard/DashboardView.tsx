@@ -87,6 +87,8 @@ export function DashboardView({
   onStartChain,
   onAddPlanUnits,
   onRemovePlanUnits,
+  onRemovePlanItem,
+  onUpdatePlanItemNote,
   onStartPlanItem,
   onScheduleChain,
   onViewChainDetail,
@@ -127,6 +129,9 @@ export function DashboardView({
   hideAccount,
   togglePerformanceMonitor,
 }: DashboardViewProps) {
+  const [selectedTimelineDate, setSelectedTimelineDate] = useState<
+    string | undefined
+  >(undefined);
   const [pendingStart, setPendingStart] = useState<{
     chainId: string;
     planItemId?: string;
@@ -134,6 +139,11 @@ export function DashboardView({
   const pendingChain = pendingStart
     ? chains.find((chain) => chain.id === pendingStart.chainId)
     : null;
+  const pendingPlanItem = pendingStart?.planItemId
+    ? dailyPlans
+        .flatMap((plan) => plan.items)
+        .find((item) => item.id === pendingStart.planItemId)
+    : undefined;
 
   const confirmStart = () => {
     if (!pendingStart) return;
@@ -160,10 +170,22 @@ export function DashboardView({
           tr={tr}
         />
 
-        <div className="mb-12 animate-fade-in">
+        <div className="mb-10 animate-fade-in">
           <Suspense fallback={<CheckinPlaceholder />}>
             {canUseCheckin ? (
-              <DailyCheckin className="mx-auto max-w-2xl" />
+              <DailyCheckin
+                className="mx-auto max-w-5xl"
+                history={history}
+                dailyPlans={dailyPlans}
+                chains={chains}
+                selectedTimelineDate={selectedTimelineDate}
+                onSelectTimelineDate={setSelectedTimelineDate}
+                onAddPlanUnits={onAddPlanUnits}
+                onRemovePlanUnits={onRemovePlanUnits}
+                onRemovePlanItem={onRemovePlanItem}
+                onUpdatePlanItemNote={onUpdatePlanItemNote}
+                onCreateChainForToday={onCreateChainForToday}
+              />
             ) : (
               <DailyCheckinDemo className="mx-auto max-w-2xl" />
             )}
@@ -175,8 +197,12 @@ export function DashboardView({
           chains={chains}
           timelineChains={timelineChains}
           history={history}
+          selectedTimelineDate={selectedTimelineDate}
+          onSelectTimelineDate={setSelectedTimelineDate}
           onAddUnits={onAddPlanUnits}
           onRemoveUnits={onRemovePlanUnits}
+          onRemovePlanItem={onRemovePlanItem}
+          onUpdatePlanItemNote={onUpdatePlanItemNote}
           onCreateChainForToday={onCreateChainForToday}
           onStartItem={(chainId, itemId) => {
             setPendingStart({ chainId, planItemId: itemId });
@@ -274,6 +300,12 @@ export function DashboardView({
               {pendingChain.name}
             </span>
           </p>
+          {pendingPlanItem?.note && (
+            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+              {tr('今日备注：', "Today's note: ")}
+              {pendingPlanItem.note}
+            </p>
+          )}
           <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
             {tr(
               '确认后将进入该任务的专注流程。',

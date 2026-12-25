@@ -79,6 +79,8 @@ export interface AppShellDashboardViewModel {
   handleCompleteGoalChain: (chainId: string) => Promise<void>;
   addUnits: (chainId: string, count: number) => Promise<void>;
   removeUnits: (chainId: string, count: number) => Promise<void>;
+  removePlanItem: (itemId: string) => Promise<void>;
+  updatePlanItemNote: (itemId: string, note: string) => Promise<void>;
   startPlanItem: (chainId: string, itemId: string) => Promise<void>;
   handleCancelScheduledSession: (chainId: string) => void;
   handleCompleteBooking: (chainId: string) => void;

@@ -9,3 +9,12 @@
 
 [build.environment]
   NODE_VERSION = "20.19.0"
+
+[context.production.environment]
+  VITE_APP_ENV = "production"
+
+[context.branch-deploy.environment]
+  VITE_APP_ENV = "staging"
+
+[context.deploy-preview.environment]
+  VITE_APP_ENV = "staging"

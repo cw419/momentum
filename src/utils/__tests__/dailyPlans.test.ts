@@ -5,8 +5,10 @@ import {
   createTodayPlan,
   getLocalPlanDate,
   removePendingPlanUnits,
+  removePlanItemById,
   setPlanItemStarted,
   setPlanItemStatus,
+  updatePlanItemNote,
 } from '../dailyPlans';
 
 describe('dailyPlans', () => {
@@ -57,5 +59,30 @@ describe('dailyPlans', () => {
       'completed',
       'incomplete',
     ]);
+  });
+
+  it('updates and clears per-unit optional daily notes independently', () => {
+    const plan = addPlanUnits(createTodayPlan(), 'A', 2);
+    const firstId = plan.items[0]!.id;
+    const secondId = plan.items[1]!.id;
+
+    const withNote = updatePlanItemNote(plan, firstId, '  读 Attention 论文  ');
+    expect(withNote.items[0]!.note).toBe('读 Attention 论文');
+    expect(withNote.items[1]!.note).toBeUndefined();
+
+    const cleared = updatePlanItemNote(withNote, firstId, '   ');
+    expect(cleared.items[0]!.note).toBeUndefined();
+  });
+
+  it('removes a specific pending plan item by id without removing completed items', () => {
+    const plan = addPlanUnits(createTodayPlan(), 'A', 2);
+    const firstId = plan.items[0]!.id;
+    const secondId = plan.items[1]!.id;
+    const completedFirst = setPlanItemStatus(plan, firstId, 'completed');
+
+    expect(removePlanItemById(completedFirst, firstId).items).toHaveLength(2);
+    const removedSecond = removePlanItemById(completedFirst, secondId);
+    expect(removedSecond.items).toHaveLength(1);
+    expect(removedSecond.items[0]!.id).toBe(firstId);
   });
 });

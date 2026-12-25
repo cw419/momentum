@@ -65,6 +65,8 @@ export function useAppShellViewModels(
     handleCompleteGoalChain: domains.handleCompleteGoalChain,
     addUnits: domains.addUnits,
     removeUnits: domains.removeUnits,
+    removePlanItem: domains.removePlanItem,
+    updatePlanItemNote: domains.updatePlanItemNote,
     startPlanItem: domains.startPlanItem,
     handleCancelScheduledSession: domains.handleCancelScheduledSession,
     handleCompleteBooking: domains.handleCompleteBooking,

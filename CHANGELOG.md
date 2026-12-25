@@ -32,6 +32,15 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added shared Codex/Antigravity agent skills (`momentum-dev`, `verify`), Auto
   Mode lifecycle hooks (`.agents/hooks.json`), and relative local dev-server
   commands in `.codex/environments/environment.toml`.
+- Daily Check-in now requires confirming at least one planned unit in Today's
+  Plan before check-in completes, and replaces legacy point/streak cards with a
+  16-week focus duration heatmap (linked to the completed timeline), weekly
+  rhythm summary metrics, and an editable weekly focus goal bar.
+- Today's Plan now displays each task chain's configured duration (e.g.
+  `50min`) and supports an optional per-unit daily note independent of the
+  chain's long-term description.
+- Added Netlify Staging/Preview isolation (`netlify.toml` deploy contexts,
+  `VITE_APP_ENV`, and a top Staging banner + `[TEST]` title prefix).
 
 ### Changed
 

@@ -219,6 +219,8 @@ export function AppShellView({
                 onStartChain={dashboard.handleStartChain}
                 onAddPlanUnits={dashboard.addUnits}
                 onRemovePlanUnits={dashboard.removeUnits}
+                onRemovePlanItem={dashboard.removePlanItem}
+                onUpdatePlanItemNote={dashboard.updatePlanItemNote}
                 onStartPlanItem={dashboard.startPlanItem}
                 onScheduleChain={dashboard.handleScheduleChain}
                 onViewChainDetail={dashboard.handleViewChainDetail}

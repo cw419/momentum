@@ -7,6 +7,8 @@ import {
   createTodayPlan,
   getTodayPlan,
   removePendingPlanUnits,
+  removePlanItemById,
+  updatePlanItemNote as applyPlanItemNote,
 } from '../../utils/dailyPlans';
 import { resolveAppStateReader } from './appStateAccess';
 import { logger } from '../../utils/logger';
@@ -80,9 +82,37 @@ export function useDailyPlanDomain({
     );
   }
 
+  async function removePlanItem(itemId: string) {
+    const { plans, plan } = planForToday();
+    if (!getTodayPlan(plans)) return;
+    const nextPlan = removePlanItemById(plan, itemId);
+    await persist(
+      plans.map((candidate) =>
+        candidate.id === plan.id ? nextPlan : candidate,
+      ),
+    );
+  }
+
+  async function updatePlanItemNote(itemId: string, note: string) {
+    const { plans, plan } = planForToday();
+    if (!getTodayPlan(plans)) return;
+    const nextPlan = applyPlanItemNote(plan, itemId, note);
+    await persist(
+      plans.map((candidate) =>
+        candidate.id === plan.id ? nextPlan : candidate,
+      ),
+    );
+  }
+
   async function startPlanItem(chainId: string, itemId: string) {
     await startChain(chainId, itemId);
   }
 
-  return { addUnits, removeUnits, startPlanItem };
+  return {
+    addUnits,
+    removeUnits,
+    removePlanItem,
+    updatePlanItemNote,
+    startPlanItem,
+  };
 }

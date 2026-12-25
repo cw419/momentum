@@ -1,29 +1,165 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   CheckCircle,
   Gift,
   Calendar,
-  Star,
   Loader2,
   AlertCircle,
   ChevronDown,
   ChevronUp,
+  Clock,
 } from 'lucide-react';
+import type { Chain, CompletionHistory, DailyPlan } from '../types';
 import { useCheckinDomain } from '../hooks/domains/useCheckinDomain';
 import { useI18n } from '../i18n';
 import {
-  DailyCheckinCheckedInState,
-  DailyCheckinStatsGrid,
-} from './daily-checkin/DailyCheckinShared';
+  buildFocusHeatmapData,
+  formatFocusMinutes,
+} from '../utils/focusHeatmap';
+import { FocusRhythmPanel } from './daily-checkin/FocusRhythmPanel';
+import { MorningPlanCheckinModal } from './daily-checkin/MorningPlanCheckinModal';
 
 interface DailyCheckinProps {
   className?: string;
+  history?: CompletionHistory[];
+  dailyPlans?: DailyPlan[];
+  chains?: Chain[];
+  selectedTimelineDate?: string;
+  onSelectTimelineDate?: (date: string) => void;
+  onAddPlanUnits?: (chainId: string, count: number) => Promise<void>;
+  onRemovePlanUnits?: (chainId: string, count: number) => Promise<void>;
+  onRemovePlanItem?: (itemId: string) => Promise<void>;
+  onUpdatePlanItemNote?: (itemId: string, note: string) => Promise<void>;
+  onCreateChainForToday?: () => void;
+}
+
+interface DailyCheckinActionAreaProps {
+  hasCheckedInToday: boolean;
+  isCheckingIn: boolean;
+  requirePlanBeforeCheckin: boolean;
+  successMessage: string | null;
+  error: string | null;
+  onCheckinClick: () => void;
+  onClearError: () => void;
+  tr: (zh: string, en: string) => string;
+}
+
+function DailyCheckinActionArea({
+  hasCheckedInToday,
+  isCheckingIn,
+  requirePlanBeforeCheckin,
+  successMessage,
+  error,
+  onCheckinClick,
+  onClearError,
+  tr,
+}: DailyCheckinActionAreaProps) {
+  const buttonLabel = requirePlanBeforeCheckin
+    ? tr('立即签到（需先写清今日计划）', 'Check in now (daily plan required)')
+    : tr('立即签到', 'Check in now');
+
+  return (
+    <div className="space-y-4">
+      {hasCheckedInToday ? (
+        <div className="flex items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-sm font-medium text-emerald-800 dark:border-emerald-800/70 dark:bg-emerald-950/30 dark:text-emerald-200">
+          <CheckCircle className="h-5 w-5 text-emerald-500" />
+          <span>
+            {tr(
+              '今天已完成计划并签到，保持专注节奏！',
+              'Daily plan confirmed & checked in today!',
+            )}
+          </span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onCheckinClick}
+          disabled={isCheckingIn}
+          aria-label={tr('立即签到', 'Check in now')}
+          className={`w-full rounded-xl px-6 py-3.5 text-base font-semibold transition duration-200 ${
+            isCheckingIn
+              ? 'cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
+              : 'transform bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-md hover:scale-[1.01] hover:from-primary-600 hover:to-primary-700 hover:shadow-lg active:scale-[0.99]'
+          }`}
+        >
+          {isCheckingIn ? (
+            <div className="flex items-center justify-center">
+              <Loader2
+                className="mr-2.5 h-5 w-5 animate-spin"
+                aria-hidden="true"
+              />
+              {tr('签到中...', 'Checking in...')}
+            </div>
+          ) : (
+            <div className="flex items-center justify-center">
+              <Gift className="mr-2.5 h-5 w-5" aria-hidden="true" />
+              {buttonLabel}
+            </div>
+          )}
+        </button>
+      )}
+
+      {successMessage && (
+        <div className="rounded-lg border border-green-200 bg-green-50 p-3.5 dark:border-green-800 dark:bg-green-900/20">
+          <div className="flex items-center">
+            <CheckCircle className="mr-2.5 h-5 w-5 text-green-500" />
+            <p className="text-sm font-medium text-green-700 dark:text-green-300">
+              {successMessage}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {error && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 dark:border-red-800 dark:bg-red-900/20">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center">
+              <AlertCircle className="mr-2.5 h-5 w-5 text-red-500" />
+              <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+            </div>
+            <button
+              type="button"
+              onClick={onClearError}
+              aria-label={tr('关闭', 'Close')}
+              className="text-red-400 hover:text-red-600 dark:hover:text-red-300"
+            >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
 export const DailyCheckin: React.FC<DailyCheckinProps> = ({
   className = '',
+  history = [],
+  dailyPlans = [],
+  chains = [],
+  selectedTimelineDate,
+  onSelectTimelineDate,
+  onAddPlanUnits,
+  onRemovePlanUnits,
+  onRemovePlanItem,
+  onUpdatePlanItemNote,
+  onCreateChainForToday,
 }) => {
   const { tr } = useI18n();
+  const [showPlanModal, setShowPlanModal] = useState(false);
   const {
     stats,
     isLoading,
@@ -37,7 +173,21 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
     handleCheckin,
   } = useCheckinDomain();
 
-  // 如果正在加载，显示加载状态
+  const todayFocusMinutes = useMemo(
+    () => buildFocusHeatmapData(history, { weeks: 1 }).summary.todayMinutes,
+    [history],
+  );
+
+  const requirePlanBeforeCheckin = Boolean(onAddPlanUnits && onRemovePlanUnits);
+
+  const handleCheckinButtonClick = () => {
+    if (requirePlanBeforeCheckin) {
+      setShowPlanModal(true);
+      return;
+    }
+    void handleCheckin();
+  };
+
   if (isLoading) {
     return (
       <div
@@ -53,7 +203,6 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
     );
   }
 
-  // 如果有错误且没有数据，显示错误状态
   if (error && !stats) {
     return (
       <div
@@ -84,10 +233,9 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
 
   return (
     <div
-      className={`rounded-xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${className}`}
+      className={`rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${className}`}
     >
-      {/* 标题 */}
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-5 flex items-center justify-between">
         <button
           type="button"
           onClick={toggleCollapsed}
@@ -99,7 +247,7 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
             className="mr-2 h-5 w-5 text-primary-500"
             aria-hidden="true"
           />
-          {tr('每日签到', 'Daily Check-in')}
+          {tr('每日签到与专注节奏', 'Daily Check-in & Focus Rhythm')}
           {isCollapsed ? (
             <ChevronDown
               className="ml-2 h-5 w-5 text-gray-500"
@@ -113,12 +261,11 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
           )}
         </button>
         <div className="flex items-center space-x-2">
-          {/* 快速状态指示器（折叠时显示） */}
           {isCollapsed && stats && (
             <div className="flex items-center space-x-3 text-sm text-gray-600 dark:text-gray-400">
-              <div className="flex items-center">
-                <Star className="mr-1 h-4 w-4 text-yellow-500" />
-                {stats.total_points}
+              <div className="flex items-center gap-1">
+                <Clock className="h-4 w-4 text-emerald-500" />
+                {formatFocusMinutes(todayFocusMinutes)}
               </div>
               {stats.has_checked_in_today ? (
                 <CheckCircle className="h-4 w-4 text-green-500" />
@@ -152,106 +299,47 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
         </div>
       </div>
 
-      {/* 可折叠内容区域 */}
       <div
-        className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1000px] opacity-100'} `}
+        className={`overflow-hidden transition-[max-height,opacity] duration-300 ease-in-out ${
+          isCollapsed ? 'max-h-0 opacity-0' : 'max-h-[1200px] opacity-100'
+        }`}
       >
-        {/* 统计信息 */}
-        {stats && <DailyCheckinStatsGrid stats={stats} tr={tr} />}
+        <FocusRhythmPanel
+          history={history}
+          dailyPlans={dailyPlans}
+          selectedDate={selectedTimelineDate}
+          onSelectDate={onSelectTimelineDate}
+          tr={tr}
+        />
 
-        {/* 签到按钮 */}
-        <div className="space-y-4">
-          {stats?.has_checked_in_today ? (
-            <DailyCheckinCheckedInState tr={tr} />
-          ) : (
-            <button
-              type="button"
-              onClick={handleCheckin}
-              disabled={isCheckingIn}
-              aria-label={tr('立即签到', 'Check in now')}
-              className={`w-full rounded-xl px-6 py-4 text-lg font-semibold transition duration-200 ${
-                isCheckingIn
-                  ? 'cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400'
-                  : 'transform bg-gradient-to-r from-primary-500 to-primary-600 text-white shadow-lg hover:scale-[1.02] hover:from-primary-600 hover:to-primary-700 hover:shadow-xl active:scale-[0.98]'
-              } `}
-            >
-              {isCheckingIn ? (
-                <div className="flex items-center justify-center">
-                  <Loader2
-                    className="mr-3 h-6 w-6 animate-spin"
-                    aria-hidden="true"
-                  />
-                  {tr('签到中...', 'Checking in...')}
-                </div>
-              ) : (
-                <div className="flex items-center justify-center">
-                  <Gift className="mr-3 h-6 w-6" aria-hidden="true" />
-                  {tr('立即签到', 'Check in now')}
-                </div>
-              )}
-            </button>
-          )}
-
-          {/* 成功消息 */}
-          {successMessage && (
-            <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-900/20">
-              <div className="flex items-center">
-                <CheckCircle className="mr-3 h-5 w-5 text-green-500" />
-                <p className="font-medium text-green-700 dark:text-green-300">
-                  {successMessage}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* 错误消息 */}
-          {error && stats && (
-            <div className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-800 dark:bg-red-900/20">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <AlertCircle className="mr-3 h-5 w-5 text-red-500" />
-                  <p className="text-red-700 dark:text-red-300">{error}</p>
-                </div>
-                <button
-                  type="button"
-                  onClick={clearError}
-                  aria-label={tr('关闭', 'Close')}
-                  className="text-red-400 hover:text-red-600 dark:hover:text-red-300"
-                >
-                  <svg
-                    className="h-4 w-4"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* 最佳连续记录 */}
-          {stats && stats.longest_streak > stats.current_streak && (
-            <div className="border-t border-gray-200 py-2 text-center dark:border-gray-700">
-              <p className="text-sm text-gray-500 dark:text-gray-400">
-                {tr('最佳记录：连续', 'Best streak:')}{' '}
-                <span className="font-semibold text-gray-700 dark:text-gray-300">
-                  {stats.longest_streak}
-                </span>{' '}
-                {tr('天', 'days')}
-              </p>
-            </div>
-          )}
-        </div>
+        <DailyCheckinActionArea
+          hasCheckedInToday={Boolean(stats?.has_checked_in_today)}
+          isCheckingIn={isCheckingIn}
+          requirePlanBeforeCheckin={requirePlanBeforeCheckin}
+          successMessage={successMessage}
+          error={stats ? error : null}
+          onCheckinClick={handleCheckinButtonClick}
+          onClearError={clearError}
+          tr={tr}
+        />
       </div>
-      {/* 折叠内容区域结束 */}
+
+      {requirePlanBeforeCheckin && (
+        <MorningPlanCheckinModal
+          isOpen={showPlanModal}
+          isSubmitting={isCheckingIn}
+          dailyPlans={dailyPlans}
+          chains={chains}
+          onAddPlanUnits={onAddPlanUnits!}
+          onRemovePlanUnits={onRemovePlanUnits!}
+          onRemovePlanItem={onRemovePlanItem}
+          onUpdatePlanItemNote={onUpdatePlanItemNote}
+          onCreateChainForToday={onCreateChainForToday}
+          onConfirmCheckin={handleCheckin}
+          onClose={() => setShowPlanModal(false)}
+          tr={tr}
+        />
+      )}
     </div>
   );
 };
