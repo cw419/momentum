@@ -26,7 +26,7 @@ if git diff --cached --quiet; then
   exit 1
 fi
 
-if ! git diff --cached --name-only | rg -Fx 'CHANGELOG.md' >/dev/null; then
+if ! git diff --cached --name-only | grep -Fxq 'CHANGELOG.md'; then
   echo 'Error: stage an updated CHANGELOG.md before running ship.' >&2
   exit 1
 fi
@@ -46,7 +46,7 @@ if [[ ${#prettier_files[@]} -gt 0 ]]; then
   ./node_modules/.bin/prettier --check "${prettier_files[@]}"
 fi
 
-if git diff --cached --name-only | rg -q '^(src/|src-tauri/|supabase/migrations/)'; then
+if git diff --cached --name-only | grep -Eq '^(src/|src-tauri/|supabase/migrations/)'; then
   npm run lint
   npm run typecheck
   npm test

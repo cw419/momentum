@@ -1,0 +1,4 @@
+interface:
+  display_name: 'Verify Momentum'
+  short_description: 'Verify changes end-to-end with typecheck, tests, and live browser checks.'
+  default_prompt: 'Verify my current Momentum changes end-to-end before shipping.'

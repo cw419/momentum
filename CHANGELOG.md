@@ -29,6 +29,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   hierarchy, while node branches preserve a single shared group membership.
 - Focus Mode exposes the related completion and timer controls consistently
   across its views and dialogs.
+- Added shared Codex/Antigravity agent skills (`momentum-dev`, `verify`), Auto
+  Mode lifecycle hooks (`.agents/hooks.json`), and relative local dev-server
+  commands in `.codex/environments/environment.toml`.
 
 ### Changed
 

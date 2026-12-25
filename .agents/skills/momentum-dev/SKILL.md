@@ -1,85 +1,48 @@
 ---
 name: momentum-dev
-description: [TODO: Complete and informative explanation of what the skill does and when to use it. Include WHEN to use this skill - specific scenarios, file types, or tasks that trigger it.]
+description: >-
+  Start, stop, and inspect the local Momentum Vite development server, and
+  follow Momentum's day-to-day build, architecture, and shipping workflow. Use
+  when starting/stopping the local app (http://127.0.0.1:5173/), checking dev
+  server status, or preparing a Momentum change for shipping.
 ---
 
 # Momentum Dev
 
-## Overview
+## Local Development Server
 
-[TODO: 1-2 sentences explaining what this skill enables]
+Momentum runs its web dev server on `http://127.0.0.1:5173/` via Vite.
 
-## Structuring This Skill
+- **Start (foreground / daemon)**: `./start_momentum.command` (equivalent to `npm run dev -- --host 127.0.0.1`)
+- **Stop**: `./stop_momentum.command` (stops any Vite / `npm run dev` listener on port `5173`)
+- **Check if running**: `lsof -nP -iTCP:5173 -sTCP:LISTEN`
+- **Production build & preview**: `npm run build` then `npm run preview`
 
-[TODO: Choose the structure that best fits this skill's purpose. Common patterns:
+## Architecture & Coding Guardrails
 
-**1. Workflow-Based** (best for sequential processes)
-- Works well when there are clear step-by-step procedures
-- Example: DOCX skill with "Workflow Decision Tree" -> "Reading" -> "Creating" -> "Editing"
-- Structure: ## Overview -> ## Workflow Decision Tree -> ## Step 1 -> ## Step 2...
+Follow the three-layer architecture defined in `AGENTS.md`:
 
-**2. Task-Based** (best for tool collections)
-- Works well when the skill offers different operations/capabilities
-- Example: PDF skill with "Quick Start" -> "Merge PDFs" -> "Split PDFs" -> "Extract Text"
-- Structure: ## Overview -> ## Quick Start -> ## Task Category 1 -> ## Task Category 2...
+1. **UI Layer (`src/components/`, `src/app/`)**: Presentational views + Container/View split (`*Container.tsx` / `*View.tsx`). Never import Supabase or concrete storage adapters directly.
+2. **Domain Layer (`src/hooks/domains/`, `src/services/`)**: Business logic and state transitions via `useStorage()` and `src/storage/ports.ts`.
+3. **Infrastructure Layer (`src/storage/`, `src/infra/storage/supabase/`)**: `MomentumStorage` contract, `SupabaseStorage` implementation, and mappers. Device-local UI preferences stay in `src/utils/local-preferences/`.
 
-**3. Reference/Guidelines** (best for standards or specifications)
-- Works well for brand guidelines, coding standards, or requirements
-- Example: Brand styling with "Brand Guidelines" -> "Colors" -> "Typography" -> "Features"
-- Structure: ## Overview -> ## Guidelines -> ## Specifications -> ## Usage...
+Key discipline checks:
 
-**4. Capabilities-Based** (best for integrated systems)
-- Works well when the skill provides multiple interrelated features
-- Example: Product Management with "Core Capabilities" -> numbered capability list
-- Structure: ## Overview -> ## Core Capabilities -> ### 1. Feature -> ### 2. Feature...
+- Branch explicitly on `Chain.type` (`UnitChain | GroupChain`) to preserve union safety.
+- Use `logger` (`src/utils/logger.ts`), `toast` (`src/utils/toast.ts`), `normalizeUnknownError()`, and `src/utils/env.ts` (`isDev`, `isProd`, `isTest`, `isNonProd`).
+- Avoid `as any`, `console.*`, `alert()`, and functions with cognitive complexity > 15.
 
-Patterns can be mixed and matched as needed. Most skills combine patterns (e.g., start with task-based, add workflow for complex operations).
+## Fast Quality & Shipping Workflow
 
-Delete this entire "Structuring This Skill" section when done - it's just guidance.]
+1. Run targeted checks while iterating:
+   - `npm run typecheck`
+   - `npm run lint`
+   - `npm test` (CI smoke suite) or `npx vitest run <path>`
+2. For behavior or UI changes, run the `verify` skill (`.agents/skills/verify/SKILL.md`) before shipping.
+3. Update `CHANGELOG.md` under `Unreleased` for user-visible changes and review relevant docs per `docs/guides/change-management.md`.
+4. Stage only intended files (never `.env*`, generated reports, or `supabase/.temp/`) on a feature branch (never `main`/`master`).
+5. Ship with:
 
-## [TODO: Replace with the first main section based on chosen structure]
-
-[TODO: Add content here. See examples in existing skills:
-- Code samples for technical skills
-- Decision trees for complex workflows
-- Concrete examples with realistic user requests
-- References to scripts/templates/references as needed]
-
-## Resources (optional)
-
-Create only the resource directories this skill actually needs. Delete this section if no resources are required.
-
-### scripts/
-Executable code (Python/Bash/etc.) that can be run directly to perform specific operations.
-
-**Examples from other skills:**
-- PDF skill: `fill_fillable_fields.py`, `extract_form_field_info.py` - utilities for PDF manipulation
-- DOCX skill: `document.py`, `utilities.py` - Python modules for document processing
-
-**Appropriate for:** Python scripts, shell scripts, or any executable code that performs automation, data processing, or specific operations.
-
-**Note:** Scripts may be executed without loading into context, but can still be read by Codex for patching or environment adjustments.
-
-### references/
-Documentation and reference material intended to be loaded into context to inform Codex's process and thinking.
-
-**Examples from other skills:**
-- Product management: `communication.md`, `context_building.md` - detailed workflow guides
-- BigQuery: API reference documentation and query examples
-- Finance: Schema documentation, company policies
-
-**Appropriate for:** In-depth documentation, API references, database schemas, comprehensive guides, or any detailed information that Codex should reference while working.
-
-### assets/
-Files not intended to be loaded into context, but rather used within the output Codex produces.
-
-**Examples from other skills:**
-- Brand styling: PowerPoint template files (.pptx), logo files
-- Frontend builder: HTML/React boilerplate project directories
-- Typography: Font files (.ttf, .woff2)
-
-**Appropriate for:** Templates, boilerplate code, document templates, images, icons, fonts, or any files meant to be copied or used in the final output.
-
----
-
-**Not every skill requires all three types of resources.**
+   ```bash
+   npm run ship -- --design-reviewed "type: concise summary"
+   ```

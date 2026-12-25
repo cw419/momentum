@@ -9,7 +9,6 @@ script = ""
 name = "start APP"
 icon = "run"
 command = '''
-cd /Users/cw419/Documents/ChatGPT/CTDP-local/momentum
 ./start_momentum.command'''
 platform = "darwin"
 
@@ -17,6 +16,5 @@ platform = "darwin"
 name = "stop APP"
 icon = "tool"
 command = '''
-cd /Users/cw419/Documents/ChatGPT/CTDP-local/momentum
 ./stop_momentum.command'''
 platform = "darwin"
