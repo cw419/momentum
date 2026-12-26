@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 const isTauri = !!process.env.TAURI_ENV_PLATFORM;
+const isStagingBuild = process.env.VITE_APP_ENV === 'staging';
 
 // 自定义插件：性能优化（预连接 + 首屏样式）
 function performanceOptimizations() {
@@ -39,8 +40,8 @@ export default defineConfig({
   plugins: [
     performanceOptimizations(),
     react(),
-    // Tauri 构建时禁用 PWA（Service Worker 与 Tauri WebView 冲突）
-    ...(!isTauri
+    // Tauri 及 Staging 测试构建时禁用 PWA（避免 Tauri 冲突或测试网址被 Service Worker 缓存旧版本）
+    ...(!isTauri && !isStagingBuild
       ? [
           VitePWA({
             registerType: 'autoUpdate',

@@ -45,6 +45,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   minutes instead of the full planned duration, simplified the check-in panel
   title to Focus Overview, and unified multi-unit daily plan notes into a
   single input per task.
+- Disabled PWA Service Worker generation in staging builds and auto-unregistered
+  stale Service Workers on staging pages so the fixed Netlify branch URL always
+  reflects the latest deploy.
 
 ### Changed
 

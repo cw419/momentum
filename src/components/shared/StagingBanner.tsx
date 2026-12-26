@@ -14,6 +14,16 @@ export function StagingBanner() {
     if (!originalTitle.startsWith(STAGING_TITLE_PREFIX)) {
       document.title = `${STAGING_TITLE_PREFIX}${originalTitle}`;
     }
+    if ('serviceWorker' in navigator) {
+      void navigator.serviceWorker
+        .getRegistrations()
+        .then((registrations) =>
+          Promise.all(registrations.map((reg) => reg.unregister())),
+        )
+        .catch(() => {
+          // ignore service worker cleanup errors
+        });
+    }
     return () => {
       document.title = originalTitle;
     };
