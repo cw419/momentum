@@ -3,6 +3,7 @@
  * 监控和修复布局偏移问题
  */
 
+import { useCallback, type RefObject } from 'react';
 import { isDev } from './env';
 import { logger } from './logger';
 import { toError } from './errorMessage';
@@ -136,32 +137,34 @@ export class LayoutStabilityMonitor {
 export const layoutStabilityMonitor = new LayoutStabilityMonitor();
 
 // React Hook
-export const useLayoutStability = (
-  containerRef?: React.RefObject<HTMLElement>,
-) => {
-  const startMonitoring = () => {
+export const useLayoutStability = (containerRef?: RefObject<HTMLElement>) => {
+  const startMonitoring = useCallback(() => {
     const container = containerRef?.current || undefined;
     layoutStabilityMonitor.startMonitoring(container);
-  };
+  }, [containerRef]);
 
-  const stopMonitoring = () => {
+  const stopMonitoring = useCallback(() => {
     layoutStabilityMonitor.stopMonitoring();
-  };
+  }, []);
 
-  const checkNow = () => {
+  const checkNow = useCallback(() => {
     const container = containerRef?.current || undefined;
     layoutStabilityMonitor.checkNow(container);
-  };
+  }, [containerRef]);
 
-  const getReport = () => {
+  const getReport = useCallback(() => {
     return layoutStabilityMonitor.getStabilityReport();
-  };
+  }, []);
+
+  const clearIssues = useCallback(() => {
+    layoutStabilityMonitor.clearIssues();
+  }, []);
 
   return {
     startMonitoring,
     stopMonitoring,
     checkNow,
     getReport,
-    clearIssues: () => layoutStabilityMonitor.clearIssues(),
+    clearIssues,
   };
 };

@@ -53,6 +53,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added a "Complete & Next" button and `Cmd/Ctrl + Shift + Enter` shortcut in
   the task completion dialog to seamlessly start another round of the same task
   without leaving Focus Mode.
+- Fixed a browser freeze when clicking Early Completion / Pause caused by
+  unmemoized callbacks in `useLayoutStability` triggering an infinite
+  `loadRules` re-render loop in `RuleSelectionDialog`.
 - Disabled PWA Service Worker generation in staging builds and auto-unregistered
   stale Service Workers on staging pages so the fixed Netlify branch URL always
   reflects the latest deploy.
