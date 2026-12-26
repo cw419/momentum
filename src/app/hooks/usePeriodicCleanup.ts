@@ -6,11 +6,15 @@ import { resolveAppStateReader } from '../../hooks/domains/appStateAccess';
 import { logger } from '../../utils/logger';
 import { fireAndForget } from '../../utils/fireAndForget';
 import { toError } from '../../utils/errorHandling';
-import { isSessionExpired } from '../../utils/time';
 import { systemNotificationService } from '../../services/platform/SystemNotificationService';
 import { isGroupExpired, resetGroupProgress } from '../../utils/timeLimit';
 import { soundManager } from '../../utils/soundManager';
-import { navigationStore } from '../../stores/navigationStore';
+import { toast } from '../../utils/toast';
+import {
+  clearBookedPlanItemId,
+  isBookingHardExpired,
+  recordBookingFailure,
+} from '../../utils/local-preferences/bookingPreferences';
 
 interface UsePeriodicCleanupParams {
   state?: AppState;
@@ -90,15 +94,18 @@ export function usePeriodicCleanup({
       const current = stateRef.current;
 
       const expiredSessions = current.scheduledSessions.filter((session) =>
-        isSessionExpired(session.expiresAt),
+        isBookingHardExpired(session.expiresAt),
       );
       if (expiredSessions.length === 0) return;
 
       const activeScheduledSessions = current.scheduledSessions.filter(
-        (session) => !isSessionExpired(session.expiresAt),
+        (session) => !isBookingHardExpired(session.expiresAt),
       );
 
+      clearBookedPlanItemId();
+      recordBookingFailure();
       soundManager.playTimerFinished();
+      toast.error('预约已超时失败：未在 30 秒缓冲内开始任务，预约连击已清零');
 
       for (const session of expiredSessions) {
         const chain = current.chains.find((c) => c.id === session.chainId);
@@ -109,10 +116,6 @@ export function usePeriodicCleanup({
           );
         }
       }
-
-      navigationStore
-        .getState()
-        .setShowAuxiliaryJudgment(expiredSessions[0].chainId);
 
       Promise.all(
         expiredSessions.map((session) =>

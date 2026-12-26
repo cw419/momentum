@@ -92,8 +92,8 @@ describe('useAppDataLoad', () => {
     };
     const activeSessionBooking = {
       chainId: chain.id,
-      scheduledAt: new Date('2026-02-01T09:00:00.000Z'),
-      expiresAt: new Date('2026-02-01T10:00:00.000Z'),
+      scheduledAt: new Date(Date.now() - 60_000),
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
       auxiliarySignal: 'active',
     };
     const activeSession = {

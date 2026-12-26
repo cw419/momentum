@@ -97,7 +97,7 @@ describe('GroupCard', () => {
     });
   });
 
-  it('opens detail view and triggers start/schedule actions', async () => {
+  it('opens detail view and triggers start action without per-card schedule button', async () => {
     const user = userEvent.setup();
     render(
       <GroupCard
@@ -115,15 +115,15 @@ describe('GroupCard', () => {
       screen.getByRole('button', { name: 'View details: Focus Group' }),
     );
     await user.click(screen.getByRole('button', { name: 'Start next' }));
-    await user.click(screen.getByRole('button', { name: 'Schedule' }));
 
+    expect(
+      screen.queryByRole('button', { name: 'Schedule' }),
+    ).not.toBeInTheDocument();
     expect(handlers.onViewDetail).toHaveBeenCalledWith('group-1');
     expect(handlers.onStartChain).toHaveBeenCalledWith('next-unit');
-    expect(handlers.onScheduleChain).toHaveBeenCalledWith('next-unit');
   });
 
-  it('shows scheduled-session controls and delegates complete/cancel actions', async () => {
-    const user = userEvent.setup();
+  it('keeps group card controls clean when a global booking is active', async () => {
     const scheduledSession: ScheduledSession = {
       chainId: 'group-1',
       scheduledAt: new Date('2026-02-07T08:00:00.000Z'),
@@ -151,14 +151,12 @@ describe('GroupCard', () => {
     expect(
       screen.queryByRole('button', { name: 'Schedule' }),
     ).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Complete booking' }));
-    await user.click(
-      screen.getByRole('button', { name: 'Interrupt / Adjudicate' }),
-    );
-
-    expect(handlers.onCompleteBooking).toHaveBeenCalledWith('group-1');
-    expect(handlers.onCancelScheduledSession).toHaveBeenCalledWith('group-1');
+    expect(
+      screen.queryByRole('button', { name: 'Complete booking' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Start next' }),
+    ).toBeInTheDocument();
   });
 
   it('opens delete menu and confirms deletion', async () => {

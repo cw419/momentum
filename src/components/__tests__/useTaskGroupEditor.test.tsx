@@ -73,8 +73,6 @@ describe('useTaskGroupEditor', () => {
     expect(result.current.errors).toEqual({
       name: 'Please enter a group name',
       description: 'Please enter a group description',
-      auxiliarySignal: 'Please choose a booking signal',
-      auxiliaryCompletionTrigger: 'Please enter a booking completion condition',
     });
     expect(onSave).not.toHaveBeenCalled();
   });

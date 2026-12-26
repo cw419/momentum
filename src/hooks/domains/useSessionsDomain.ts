@@ -74,6 +74,7 @@ export function useSessionsDomain({
   const {
     handleScheduleChain,
     handleCancelScheduledSession,
+    handleExpireScheduledSession,
     handleCompleteBooking,
   } = createSchedulingHandlers({
     state,
@@ -134,6 +135,7 @@ export function useSessionsDomain({
     handlePauseSession,
     handleResumeSession,
     handleCancelScheduledSession,
+    handleExpireScheduledSession,
     handleCompleteBooking,
   };
 }

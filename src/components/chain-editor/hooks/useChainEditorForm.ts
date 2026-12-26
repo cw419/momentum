@@ -8,6 +8,7 @@ import type {
 } from '../../../types';
 import { logger } from '../../../utils/logger';
 import { isDev } from '../../../utils/env';
+import { GLOBAL_BOOKING_SIGNAL } from '../../../utils/local-preferences/bookingPreferences';
 import {
   AUXILIARY_DURATION_PRESETS,
   AUXILIARY_SIGNAL_TEMPLATES,
@@ -182,13 +183,13 @@ export function useChainEditorForm({
       });
     }
 
-    if (
-      !name.trim() ||
-      !trigger.trim() ||
-      !description.trim() ||
-      !auxiliarySignal.trim() ||
-      !auxiliaryCompletionTrigger.trim()
-    ) {
+    if (!name.trim() || !trigger.trim() || !description.trim()) {
+      return;
+    }
+
+    const resolvedTrigger =
+      trigger === CUSTOM_TRIGGER_VALUE ? customTrigger.trim() : trigger;
+    if (!resolvedTrigger) {
       return;
     }
 
@@ -200,6 +201,10 @@ export function useChainEditorForm({
     }
     const finalAuxiliaryDuration =
       auxiliaryDuration === 0 ? 15 : auxiliaryDuration;
+    const resolvedAuxiliarySignal =
+      auxiliarySignal === CUSTOM_AUXILIARY_SIGNAL_VALUE
+        ? customAuxiliarySignal.trim()
+        : auxiliarySignal.trim();
 
     let finalParentId = parentId;
     if (chain && finalParentId === chain.id) {
@@ -217,18 +222,15 @@ export function useChainEditorForm({
       taskDirection,
       parentId: finalParentId,
       sortOrder,
-      trigger:
-        trigger === CUSTOM_TRIGGER_VALUE ? customTrigger.trim() : trigger,
+      trigger: resolvedTrigger,
       duration: finalDuration,
       isDurationless,
       minimumDuration: isDurationless ? minimumDuration : undefined,
       description: description.trim(),
-      auxiliarySignal:
-        auxiliarySignal === CUSTOM_AUXILIARY_SIGNAL_VALUE
-          ? customAuxiliarySignal.trim()
-          : auxiliarySignal,
+      auxiliarySignal: resolvedAuxiliarySignal || GLOBAL_BOOKING_SIGNAL,
       auxiliaryDuration: finalAuxiliaryDuration,
-      auxiliaryCompletionTrigger: auxiliaryCompletionTrigger.trim(),
+      auxiliaryCompletionTrigger:
+        auxiliaryCompletionTrigger.trim() || resolvedTrigger,
       exceptions: chain?.exceptions || [],
       auxiliaryExceptions: chain?.auxiliaryExceptions || [],
       timeLimitExceptions: chain?.timeLimitExceptions || [],

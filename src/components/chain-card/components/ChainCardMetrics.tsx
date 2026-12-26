@@ -1,4 +1,4 @@
-import { Calendar, Clock, Flame, Sparkles } from 'lucide-react';
+import { Clock, Flame, Sparkles } from 'lucide-react';
 import {
   formatTime,
   formatTimeDescriptionByLanguage,
@@ -53,7 +53,7 @@ export function ChainCardMetrics({
 
   return (
     <>
-      <div className="mb-6 grid grid-cols-2 gap-4">
+      <div className="mb-6">
         <div className="rounded-2xl border border-primary-200/50 bg-gradient-to-br from-primary-500/10 to-primary-600/5 p-4 text-center dark:border-primary-400/30 dark:from-primary-500/20 dark:to-primary-600/10">
           {chain.currentStreak === 0 ? (
             <div className="flex flex-col items-center justify-center gap-1 py-0.5">
@@ -78,30 +78,6 @@ export function ChainCardMetrics({
           )}
           <div className="font-chinese text-xs font-medium text-gray-600 dark:text-slate-400">
             {translate('主链记录', 'Main streak')}
-          </div>
-        </div>
-        <div className="rounded-2xl border border-blue-200/50 bg-gradient-to-br from-blue-500/10 to-blue-600/5 p-4 text-center dark:border-blue-400/30 dark:from-blue-500/20 dark:to-blue-600/10">
-          {chain.auxiliaryStreak === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-1 py-0.5">
-              <Calendar
-                size={18}
-                className="text-blue-400 dark:text-blue-500"
-                aria-hidden="true"
-              />
-              <span className="font-chinese text-xs font-semibold text-blue-500 dark:text-blue-400">
-                {translate('尚无预约', 'No bookings yet')}
-              </span>
-            </div>
-          ) : (
-            <div className="mb-2 flex items-center justify-center space-x-2 text-blue-500">
-              <Calendar size={18} aria-hidden="true" />
-              <span className="font-mono text-3xl font-bold">
-                #{chain.auxiliaryStreak}
-              </span>
-            </div>
-          )}
-          <div className="font-chinese text-xs font-medium text-gray-600 dark:text-slate-400">
-            {translate('预约链记录', 'Booking streak')}
           </div>
         </div>
       </div>

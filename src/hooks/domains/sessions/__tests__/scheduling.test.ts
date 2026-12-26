@@ -20,12 +20,14 @@ vi.mock('../../../../utils/queryOptimizer', () => ({
 vi.mock('../../../../services/platform/SystemNotificationService', () => ({
   systemNotificationService: {
     notifyTaskCompleted: vi.fn(),
+    notifyScheduleFailed: vi.fn(async () => undefined),
   },
 }));
 
 vi.mock('../../../../utils/toast', () => ({
   toast: {
     error: vi.fn(),
+    info: vi.fn(),
   },
 }));
 
@@ -61,13 +63,14 @@ describe('createSchedulingHandlers', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
   });
 
   afterEach(() => {
     vi.useRealTimers();
   });
 
-  it('schedules the requested non-first chain without disturbing existing state', async () => {
+  it('schedules the requested chain as the single global booking with chosen duration', async () => {
     const now = new Date('2026-07-14T08:00:00.000Z');
     vi.useFakeTimers();
     vi.setSystemTime(now);
@@ -96,7 +99,7 @@ describe('createSchedulingHandlers', () => {
       }),
     );
     const storage = createLocalStorageMock({
-      setScheduledSession: vi.fn(async () => undefined),
+      saveScheduledSessions: vi.fn(async () => undefined),
     });
     const safelySaveChains = vi.fn(async () => undefined);
     const setShowAuxiliaryJudgment = vi.fn();
@@ -110,7 +113,7 @@ describe('createSchedulingHandlers', () => {
       tr,
     });
 
-    handleScheduleChain(targetChain.id);
+    handleScheduleChain(targetChain.id, { durationMinutes: 20 });
     await flushPromises();
 
     const nextState = stateRef.getState();
@@ -118,27 +121,15 @@ describe('createSchedulingHandlers', () => {
       chainId: targetChain.id,
       scheduledAt: now,
       expiresAt: new Date('2026-07-14T08:20:00.000Z'),
-      auxiliarySignal: targetChain.auxiliarySignal,
+      auxiliarySignal: '全局预约',
     };
-    expect(nextState.scheduledSessions).toEqual([
-      otherSchedule,
+    expect(nextState.scheduledSessions).toEqual([expectedSession]);
+    expect(storage.saveScheduledSessions).toHaveBeenCalledWith([
       expectedSession,
     ]);
-    expect(nextState.chains).toEqual([
-      otherChain,
-      { ...targetChain, auxiliaryStreak: 5 },
-    ]);
-    expect(nextState.chains[0]).toBe(otherChain);
-    expect(nextState.chainsRevision).toBe(10);
-    expect(storage.setScheduledSession).toHaveBeenCalledWith(expectedSession);
-    expect(safelySaveChains).toHaveBeenCalledWith(
-      nextState.chains,
-      expect.any(Array),
-    );
-    expect(queryOptimizer.onDataChange).toHaveBeenCalledWith('chains');
   });
 
-  it('ignores a duplicate schedule for the requested chain', async () => {
+  it('replaces an existing booking when scheduling again', async () => {
     const chain = createUnitChain({ id: 'chain-2' });
     const existingSession = {
       chainId: chain.id,
@@ -153,7 +144,7 @@ describe('createSchedulingHandlers', () => {
       }),
     );
     const storage = createLocalStorageMock({
-      setScheduledSession: vi.fn(async () => undefined),
+      saveScheduledSessions: vi.fn(async () => undefined),
     });
     const safelySaveChains = vi.fn(async () => undefined);
 
@@ -166,12 +157,11 @@ describe('createSchedulingHandlers', () => {
       tr,
     });
 
-    handleScheduleChain(chain.id);
+    handleScheduleChain(chain.id, { durationMinutes: 10 });
     await flushPromises();
 
-    expect(storage.setScheduledSession).not.toHaveBeenCalled();
-    expect(safelySaveChains).not.toHaveBeenCalled();
-    expect(stateRef.setState).not.toHaveBeenCalled();
+    expect(storage.saveScheduledSessions).toHaveBeenCalledTimes(1);
+    expect(stateRef.getState().scheduledSessions).toHaveLength(1);
   });
 
   it('does not schedule a missing chain even when another chain exists', async () => {
@@ -201,12 +191,27 @@ describe('createSchedulingHandlers', () => {
     expect(stateRef.setState).not.toHaveBeenCalled();
   });
 
-  it('should delegate cancel action to auxiliary judgment modal', () => {
+  it('cancels the scheduled session directly without opening auxiliary judgment', () => {
     const setShowAuxiliaryJudgment = vi.fn();
+    const storage = createLocalStorageMock({
+      removeScheduledSession: vi.fn(async () => undefined),
+    });
+    const stateRef = createStateContainer(
+      createAppState({
+        scheduledSessions: [
+          {
+            chainId: 'chain-3',
+            scheduledAt: new Date(),
+            expiresAt: new Date(Date.now() + 60_000),
+            auxiliarySignal: '全局预约',
+          },
+        ],
+      }),
+    );
     const { handleCancelScheduledSession } = createSchedulingHandlers({
-      state: createAppState(),
-      setState: vi.fn(),
-      storage: createLocalStorageMock(),
+      state: stateRef.getState(),
+      setState: stateRef.setState,
+      storage,
       safelySaveChains: vi.fn(async () => undefined),
       setShowAuxiliaryJudgment,
       tr,
@@ -214,7 +219,9 @@ describe('createSchedulingHandlers', () => {
 
     handleCancelScheduledSession('chain-3');
 
-    expect(setShowAuxiliaryJudgment).toHaveBeenCalledWith('chain-3');
+    expect(setShowAuxiliaryJudgment).not.toHaveBeenCalled();
+    expect(storage.removeScheduledSession).toHaveBeenCalledWith('chain-3');
+    expect(stateRef.getState().scheduledSessions).toEqual([]);
   });
 
   it('completes only the requested non-first booking and preserves other schedules', async () => {
@@ -275,7 +282,7 @@ describe('createSchedulingHandlers', () => {
     expect(nextState.chainsRevision).toBe(5);
     expect(systemNotificationService.notifyTaskCompleted).toHaveBeenCalledWith(
       targetChain.name,
-      3,
+      1,
       'Schedule completed',
     );
     expect(storage.removeScheduledSession).toHaveBeenCalledWith(targetChain.id);
@@ -376,11 +383,11 @@ describe('createSchedulingHandlers', () => {
     const chain = createUnitChain({ id: 'chain-5' });
     const stateRef = createStateContainer(createAppState({ chains: [chain] }));
     const storage = createLocalStorageMock({
-      setScheduledSession: vi.fn(async () => undefined),
+      saveScheduledSessions: vi.fn(async () => {
+        throw new Error('save failed');
+      }),
     });
-    const safelySaveChains = vi.fn(async () => {
-      throw new Error('save failed');
-    });
+    const safelySaveChains = vi.fn(async () => undefined);
 
     const { handleScheduleChain } = createSchedulingHandlers({
       state: stateRef.getState(),

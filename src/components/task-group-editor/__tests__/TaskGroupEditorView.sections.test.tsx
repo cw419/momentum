@@ -43,11 +43,11 @@ describe('TaskGroupEditorView sections', () => {
       screen.getByTestId('task-group-editor-basic-info'),
     ).toBeInTheDocument();
     expect(
-      screen.getByTestId('task-group-editor-auxiliary-signal'),
-    ).toBeInTheDocument();
+      screen.queryByTestId('task-group-editor-auxiliary-signal'),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByTestId('task-group-editor-duration'),
-    ).toBeInTheDocument();
+      screen.queryByTestId('task-group-editor-duration'),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByTestId('task-group-editor-rsip-links'),
     ).toBeInTheDocument();

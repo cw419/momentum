@@ -1,8 +1,15 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { ActiveSessionBar } from '../../components/ActiveSessionBar';
+import { GlobalBookingBanner } from '../../components/booking/GlobalBookingBanner';
 import { Dashboard } from '../../components/Dashboard';
 import { useI18n } from '../../i18n';
 import { fireAndForget as runAsync } from '../../utils/fireAndForget';
+import { getTodayPlan } from '../../utils/dailyPlans';
+import {
+  getBookedPlanItemId,
+  getGlobalBookingStats,
+  subscribeGlobalBookingStats,
+} from '../../utils/local-preferences/bookingPreferences';
 import { AppShellProfiler } from './AppShellProfiler';
 import { LoadingFallback } from './LoadingFallback';
 import type { AppShellViewProps } from './types';
@@ -24,6 +31,49 @@ export function AppShellView({
   session,
 }: AppShellViewProps) {
   const { tr } = useI18n();
+  const [bookingStats, setBookingStats] = useState(() =>
+    getGlobalBookingStats(),
+  );
+
+  useEffect(() => {
+    return subscribeGlobalBookingStats(setBookingStats);
+  }, []);
+
+  const activeBooking =
+    !session.activeSession && dashboard.scheduledSessions.length > 0
+      ? dashboard.scheduledSessions[0]
+      : null;
+  const bookedChain = activeBooking
+    ? (dashboard.chains.find((chain) => chain.id === activeBooking.chainId) ??
+      null)
+    : null;
+  const todayPlan = getTodayPlan(dashboard.dailyPlans ?? []);
+  const bookedPlanItem = activeBooking
+    ? (() => {
+        const storedItemId = getBookedPlanItemId(activeBooking.chainId);
+        if (storedItemId && todayPlan) {
+          const exact = todayPlan.items.find(
+            (item) => item.id === storedItemId && item.status === 'pending',
+          );
+          if (exact) return exact;
+        }
+        return todayPlan?.items.find(
+          (item) =>
+            item.chainId === activeBooking.chainId && item.status === 'pending',
+        );
+      })()
+    : undefined;
+
+  const handleStartBookedTask = () => {
+    if (!activeBooking) return;
+    if (bookedPlanItem) {
+      runAsync(
+        dashboard.startPlanItem(activeBooking.chainId, bookedPlanItem.id),
+      );
+      return;
+    }
+    runAsync(dashboard.handleStartChain(activeBooking.chainId));
+  };
 
   const renderAuxiliaryJudgment = () => {
     const auxiliaryJudgmentChain = session.auxiliaryJudgmentChain;
@@ -266,6 +316,23 @@ export function AppShellView({
       >
         {tr('跳转到主要内容', 'Skip to main content')}
       </a>
+
+      {app.isInitialized && activeBooking && bookedChain && (
+        <GlobalBookingBanner
+          scheduledSession={activeBooking}
+          chain={bookedChain}
+          todayNote={bookedPlanItem?.note}
+          globalStreak={bookingStats.currentStreak}
+          onStartBookedTask={handleStartBookedTask}
+          onCancelBooking={() =>
+            dashboard.handleCancelScheduledSession(activeBooking.chainId)
+          }
+          onExpireBooking={() =>
+            dashboard.handleExpireScheduledSession?.(activeBooking.chainId)
+          }
+          tr={tr}
+        />
+      )}
 
       <main id="main" tabIndex={-1}>
         {renderCurrentView()}

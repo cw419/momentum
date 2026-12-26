@@ -4,6 +4,8 @@ export const LOCAL_STORAGE_KEYS = {
   LANGUAGE: 'language',
   NOTIFICATIONS_ENABLED: 'notifications_enabled',
   WEEKLY_FOCUS_GOAL_MINUTES: 'momentum:weekly-focus-goal-minutes',
+  GLOBAL_BOOKING_STATS: 'momentum:global-booking-stats',
+  GLOBAL_BOOKING_PLAN_ITEM: 'momentum:global-booking-plan-item',
 
   // Ephemeral UI State
   RSIP_CANVAS_STATE: 'momentum:rsip-canvas-state',

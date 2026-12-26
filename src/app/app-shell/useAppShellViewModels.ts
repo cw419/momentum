@@ -69,6 +69,7 @@ export function useAppShellViewModels(
     updatePlanItemNote: domains.updatePlanItemNote,
     startPlanItem: domains.startPlanItem,
     handleCancelScheduledSession: domains.handleCancelScheduledSession,
+    handleExpireScheduledSession: domains.handleExpireScheduledSession,
     handleCompleteBooking: domains.handleCompleteBooking,
     handleDeleteChain: domains.handleDeleteChain,
     handleRestoreChains: domains.handleRestoreChains,

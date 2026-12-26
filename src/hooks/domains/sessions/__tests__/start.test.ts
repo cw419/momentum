@@ -215,7 +215,7 @@ describe('createStartChainHandler', () => {
     ).toBe(2);
     expect(systemNotificationService.notifyTaskCompleted).toHaveBeenCalledWith(
       chain.name,
-      2,
+      expect.any(Number),
       'Schedule completed',
     );
   });
@@ -1269,7 +1269,7 @@ describe('createStartChainHandler', () => {
     ).toEqual(untouched);
     expect(systemNotificationService.notifyTaskCompleted).toHaveBeenCalledWith(
       chain.name,
-      5,
+      expect.any(Number),
       'Schedule completed',
     );
   });

@@ -16,6 +16,7 @@ import type {
 } from '../../types';
 import { queryOptimizer } from '../../utils/queryOptimizer';
 import { getTodayPlan } from '../../utils/dailyPlans';
+import type { ScheduleChainOptions } from '../../hooks/domains/sessions/scheduling';
 import type {
   AppShellAppViewModel,
   AppShellDashboardViewModel,
@@ -51,7 +52,10 @@ interface BuildDashboardViewModelInputs {
   handleViewChainDetail: (chainId: string) => void;
   handleBackToDashboard: () => void;
   openRSIP: () => void;
-  handleScheduleChain: (chainId: string) => void;
+  handleScheduleChain: (
+    chainId: string,
+    options?: ScheduleChainOptions,
+  ) => void;
   handleStartChain: (chainId: string) => Promise<void>;
   handleCompleteGoalChain: (chainId: string) => Promise<void>;
   addUnits: (chainId: string, count: number) => Promise<void>;
@@ -60,6 +64,7 @@ interface BuildDashboardViewModelInputs {
   updatePlanItemNote: (itemId: string, note: string) => Promise<void>;
   startPlanItem: (chainId: string, itemId: string) => Promise<void>;
   handleCancelScheduledSession: (chainId: string) => void;
+  handleExpireScheduledSession?: (chainId: string) => void;
   handleCompleteBooking: (chainId: string) => void;
   handleDeleteChain: (chainId: string) => Promise<void>;
   handleRestoreChains: (chainIds: string[]) => Promise<void>;
@@ -224,6 +229,7 @@ export function buildDashboardViewModel(
     updatePlanItemNote: inputs.updatePlanItemNote,
     startPlanItem: inputs.startPlanItem,
     handleCancelScheduledSession: inputs.handleCancelScheduledSession,
+    handleExpireScheduledSession: inputs.handleExpireScheduledSession,
     handleCompleteBooking: inputs.handleCompleteBooking,
     handleDeleteChain: inputs.handleDeleteChain,
     handleRestoreChains: inputs.handleRestoreChains,

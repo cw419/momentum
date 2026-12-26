@@ -142,9 +142,7 @@ describe('usePeriodicCleanup', () => {
     expect(systemNotificationService.notifyScheduleFailed).toHaveBeenCalledWith(
       expiredChain.name,
     );
-    expect(navigationStore.getState().showAuxiliaryJudgment).toBe(
-      expiredChain.id,
-    );
+    expect(navigationStore.getState().showAuxiliaryJudgment).toBeNull();
     expect(storage.removeScheduledSession).toHaveBeenCalledWith(
       expiredChain.id,
     );

@@ -16,6 +16,10 @@ import type { TaskLifecycleEventPublisher } from '../../../services/task-lifecyc
 import { notifyTaskCompleted } from './sessionNotifications';
 import { createGroupStartFlow } from './groupStartFlow';
 import { setPlanItemStarted } from '../../../utils/dailyPlans';
+import {
+  clearBookedPlanItemId,
+  recordBookingSuccess,
+} from '../../../utils/local-preferences/bookingPreferences';
 
 type Chain = AppState['chains'][number];
 type ScheduledSession = AppState['scheduledSessions'][number];
@@ -189,9 +193,11 @@ export function createStartChainHandler({
       : currentState.chains;
 
     if (existingScheduledSession) {
+      clearBookedPlanItemId();
+      const nextBookingStats = recordBookingSuccess();
       notifyTaskCompleted(
         chain.name,
-        chain.auxiliaryStreak + 1,
+        nextBookingStats.currentStreak,
         tr('预约已完成', 'Schedule completed'),
       );
     }

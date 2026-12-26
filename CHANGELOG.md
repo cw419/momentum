@@ -71,6 +71,12 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   reflects the latest deploy.
 - Documented auto-shipping completed, verified changes directly to the active
   feature/staging branch (`AGENTS.md` and `momentum-dev` skill).
+- Simplified auxiliary chains into a unified Global Booking system: removed
+  per-chain auxiliary configuration from chain/group editors and per-card
+  booking buttons/streaks, added a single Global Booking trigger requiring task
+  and prep-duration selection (`5/10/15/30 min`), and introduced a persistent
+  top countdown bar with a high-visibility 30-second grace-period alert that
+  auto-fails if not started in time.
 
 ### Changed
 

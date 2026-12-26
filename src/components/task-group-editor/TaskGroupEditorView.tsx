@@ -7,7 +7,6 @@ import { BackButton } from '../BackButton';
 import { useI18n } from '../../i18n';
 
 import { BasicInfoSection } from './BasicInfoSection';
-import { BookingSettingsSection } from './BookingSettingsSection';
 import { ActionButtons } from './ActionButtons';
 import type { TaskGroupEditorViewProps } from './types';
 import { RSIPTaskLinkPanel } from '../rsip/RSIPTaskLinkPanel';
@@ -21,27 +20,27 @@ export const TaskGroupEditorView: React.FC<TaskGroupEditorViewProps> =
       isEditing,
       name,
       description,
-      auxiliarySignal,
-      customAuxiliarySignal,
-      auxiliaryDuration,
-      isCustomAuxiliaryDuration,
-      auxiliaryCompletionTrigger,
+      auxiliarySignal: _auxiliarySignal,
+      customAuxiliarySignal: _customAuxiliarySignal,
+      auxiliaryDuration: _auxiliaryDuration,
+      isCustomAuxiliaryDuration: _isCustomAuxiliaryDuration,
+      auxiliaryCompletionTrigger: _auxiliaryCompletionTrigger,
       errors,
       keyboardHeight,
       onNameChange,
       onDescriptionChange,
-      onAuxiliarySignalSelect,
-      onCustomAuxiliarySignalChange,
-      onAuxiliaryDurationChange,
-      onAuxiliaryDurationModeChange,
-      onAuxiliaryCompletionTriggerChange,
+      onAuxiliarySignalSelect: _onAuxiliarySignalSelect,
+      onCustomAuxiliarySignalChange: _onCustomAuxiliarySignalChange,
+      onAuxiliaryDurationChange: _onAuxiliaryDurationChange,
+      onAuxiliaryDurationModeChange: _onAuxiliaryDurationModeChange,
+      onAuxiliaryCompletionTriggerChange: _onAuxiliaryCompletionTriggerChange,
       onSubmit,
       onCancel,
       rsipNodes,
       rsipTaskLinks,
       onUpsertRSIPTaskLinks,
     }) => {
-      const { language, tr } = useI18n();
+      const { tr } = useI18n();
       const canEditRsipLinks = Boolean(
         chain?.id && rsipNodes && rsipTaskLinks && onUpsertRSIPTaskLinks,
       );
@@ -107,24 +106,6 @@ export const TaskGroupEditorView: React.FC<TaskGroupEditorViewProps> =
                 errors={errors}
                 onNameChange={onNameChange}
                 onDescriptionChange={onDescriptionChange}
-                tr={tr}
-              />
-
-              <BookingSettingsSection
-                auxiliarySignal={auxiliarySignal}
-                customAuxiliarySignal={customAuxiliarySignal}
-                auxiliaryDuration={auxiliaryDuration}
-                isCustomAuxiliaryDuration={isCustomAuxiliaryDuration}
-                auxiliaryCompletionTrigger={auxiliaryCompletionTrigger}
-                errors={errors}
-                language={language}
-                onAuxiliarySignalSelect={onAuxiliarySignalSelect}
-                onCustomAuxiliarySignalChange={onCustomAuxiliarySignalChange}
-                onAuxiliaryDurationChange={onAuxiliaryDurationChange}
-                onAuxiliaryDurationModeChange={onAuxiliaryDurationModeChange}
-                onAuxiliaryCompletionTriggerChange={
-                  onAuxiliaryCompletionTriggerChange
-                }
                 tr={tr}
               />
 

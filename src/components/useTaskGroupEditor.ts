@@ -13,6 +13,7 @@ import {
   AUXILIARY_SIGNAL_TEMPLATES,
   CUSTOM_AUXILIARY_SIGNAL_VALUE,
 } from './chain-editor/constants';
+import { GLOBAL_BOOKING_SIGNAL } from '../utils/local-preferences/bookingPreferences';
 
 interface TaskGroupEditorFormErrors {
   name?: string;
@@ -178,28 +179,6 @@ export function useTaskGroupEditor({
         );
       }
 
-      if (!auxiliarySignal) {
-        newErrors.auxiliarySignal = tr(
-          '请选择预约信号',
-          'Please choose a booking signal',
-        );
-      } else if (
-        auxiliarySignal === CUSTOM_AUXILIARY_SIGNAL_VALUE &&
-        !customAuxiliarySignal.trim()
-      ) {
-        newErrors.auxiliarySignal = tr(
-          '请输入自定义预约信号',
-          'Please enter a custom booking signal',
-        );
-      }
-
-      if (!auxiliaryCompletionTrigger.trim()) {
-        newErrors.auxiliaryCompletionTrigger = tr(
-          '请输入预约完成条件',
-          'Please enter a booking completion condition',
-        );
-      }
-
       if (Object.keys(newErrors).length > 0) {
         setErrors(newErrors);
         if (isDev) {
@@ -211,9 +190,9 @@ export function useTaskGroupEditor({
       }
 
       const finalAuxiliarySignal =
-        auxiliarySignal === CUSTOM_AUXILIARY_SIGNAL_VALUE
+        (auxiliarySignal === CUSTOM_AUXILIARY_SIGNAL_VALUE
           ? customAuxiliarySignal.trim()
-          : auxiliarySignal;
+          : auxiliarySignal.trim()) || GLOBAL_BOOKING_SIGNAL;
 
       const chainData: Extract<ChainDraft, { type: 'group' }> = {
         name: name.trim(),
@@ -225,8 +204,9 @@ export function useTaskGroupEditor({
         isDurationless: true,
         description: description.trim(),
         auxiliarySignal: finalAuxiliarySignal,
-        auxiliaryDuration,
-        auxiliaryCompletionTrigger: auxiliaryCompletionTrigger.trim(),
+        auxiliaryDuration: auxiliaryDuration || 15,
+        auxiliaryCompletionTrigger:
+          auxiliaryCompletionTrigger.trim() || '开始第一个子任务',
         exceptions: chain?.exceptions || [],
         auxiliaryExceptions: chain?.auxiliaryExceptions || [],
         isTaskGroup: true,

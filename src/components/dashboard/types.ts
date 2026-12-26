@@ -1,3 +1,4 @@
+import type { ScheduleChainOptions } from '../../hooks/domains/sessions/scheduling';
 import type {
   Chain,
   CompletionHistory,
@@ -43,7 +44,7 @@ export interface DashboardProps {
   onRemovePlanItem?: (itemId: string) => Promise<void>;
   onUpdatePlanItemNote?: (itemId: string, note: string) => Promise<void>;
   onStartPlanItem: (chainId: string, itemId: string) => Promise<void>;
-  onScheduleChain: (chainId: string) => void;
+  onScheduleChain: (chainId: string, options?: ScheduleChainOptions) => void;
   onViewChainDetail: (chainId: string) => void;
   onCancelScheduledSession?: (chainId: string) => void;
   onCompleteBooking?: (chainId: string) => void;

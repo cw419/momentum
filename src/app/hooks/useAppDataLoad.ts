@@ -8,7 +8,10 @@ import { migrateCompletionHistoryForTiming } from '../../utils/completionHistory
 import { toError } from '../../utils/errorMessage';
 import { logger } from '../../utils/logger';
 import { runWhenIdle } from '../../utils/runWhenIdle';
-import { isSessionExpired } from '../../utils/time';
+import {
+  clearBookedPlanItemId,
+  isBookingHardExpired,
+} from '../../utils/local-preferences/bookingPreferences';
 import { cleanupExpiredDeletedChains } from './appDataLoadHelpers';
 import { navigationStore } from '../../stores/navigationStore';
 import { closeOverdueDailyPlans } from '../../utils/dailyPlans';
@@ -88,7 +91,7 @@ export function useAppDataLoad({
         });
 
         const scheduledSessions = allScheduledSessions.filter(
-          (session) => !isSessionExpired(session.expiresAt),
+          (session) => !isBookingHardExpired(session.expiresAt),
         );
 
         logger.debug('APP_SHELL', 'Loaded chain data', {
@@ -138,8 +141,9 @@ export function useAppDataLoad({
         // Clean up expired sessions.
         if (scheduledSessions.length !== allScheduledSessions.length) {
           const expiredScheduledSessions = allScheduledSessions.filter(
-            (session) => isSessionExpired(session.expiresAt),
+            (session) => isBookingHardExpired(session.expiresAt),
           );
+          clearBookedPlanItemId();
 
           await Promise.all(
             expiredScheduledSessions.map((session) =>

@@ -1,4 +1,5 @@
 import type { BetPlacementResult } from '../../domain/betting';
+import type { ScheduleChainOptions } from '../../hooks/domains/sessions/scheduling';
 import type {
   ActiveSession,
   Chain,
@@ -74,7 +75,10 @@ export interface AppShellDashboardViewModel {
   handleViewChainDetail: (chainId: string) => void;
   handleBackToDashboard: () => void;
   openRSIP: () => void;
-  handleScheduleChain: (chainId: string) => void;
+  handleScheduleChain: (
+    chainId: string,
+    options?: ScheduleChainOptions,
+  ) => void;
   handleStartChain: (chainId: string) => Promise<void>;
   handleCompleteGoalChain: (chainId: string) => Promise<void>;
   addUnits: (chainId: string, count: number) => Promise<void>;
@@ -83,6 +87,7 @@ export interface AppShellDashboardViewModel {
   updatePlanItemNote: (itemId: string, note: string) => Promise<void>;
   startPlanItem: (chainId: string, itemId: string) => Promise<void>;
   handleCancelScheduledSession: (chainId: string) => void;
+  handleExpireScheduledSession?: (chainId: string) => void;
   handleCompleteBooking: (chainId: string) => void;
   handleDeleteChain: (chainId: string) => Promise<void>;
   handleRestoreChains: (chainIds: string[]) => Promise<void>;

@@ -4,7 +4,6 @@ import type { Chain, RSIPNode, RSIPTaskLink } from '../../types';
 import type { ChainEditorFormModel } from './hooks/useChainEditorForm';
 import { ChainEditorActions } from './ChainEditorActions';
 import { ChainEditorHeader } from './ChainEditorHeader';
-import { AuxiliaryChainSettingsSection } from './sections/AuxiliaryChainSettingsSection';
 import { BasicInfoSection } from './sections/BasicInfoSection';
 import { MainChainSettingsSection } from './sections/MainChainSettingsSection';
 import { TaskDescriptionSection } from './sections/TaskDescriptionSection';
@@ -74,7 +73,6 @@ export function ChainEditorView({
             form={form}
             isActiveSession={isActiveSession}
           />
-          <AuxiliaryChainSettingsSection form={form} />
           <TaskDescriptionSection form={form} />
           <section className="space-y-3" data-testid="chain-editor-rsip-links">
             <h2 className="text-xl font-semibold text-gray-900 dark:text-slate-100">

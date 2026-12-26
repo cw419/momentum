@@ -91,8 +91,8 @@ function makeProps(overrides?: {
 }
 
 describe('ChainCardView behavior', () => {
-  it('handles detail/start/schedule actions and keyboard access in regular mode', () => {
-    const { props, onViewDetail, onStartChain, onScheduleChain } = makeProps();
+  it('handles detail/start actions and keyboard access without per-card schedule button', () => {
+    const { props, onViewDetail, onStartChain } = makeProps();
     render(<ChainCardView {...props} />);
 
     const cardButton = screen.getByRole('button', {
@@ -104,9 +104,10 @@ describe('ChainCardView behavior', () => {
     expect(onViewDetail).toHaveBeenCalledTimes(3);
 
     fireEvent.click(screen.getByRole('button', { name: 'Start' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Schedule' }));
+    expect(
+      screen.queryByRole('button', { name: 'Schedule' }),
+    ).not.toBeInTheDocument();
     expect(onStartChain).toHaveBeenCalledTimes(1);
-    expect(onScheduleChain).toHaveBeenCalledTimes(1);
   });
 
   it('renders menu actions and delete trigger when menu is open', () => {
@@ -122,14 +123,14 @@ describe('ChainCardView behavior', () => {
     expect(onShowDeleteConfirm).toHaveBeenCalledTimes(1);
   });
 
-  it('renders scheduled session actions and hides schedule button', () => {
+  it('keeps card actions clean even when a global booking exists', () => {
     const scheduledSession: ScheduledSession = {
       chainId: 'chain-1',
       scheduledAt: new Date('2026-01-01T08:00:00.000Z'),
       expiresAt: new Date('2026-01-01T09:00:00.000Z'),
       auxiliarySignal: 'alarm',
     };
-    const { props, onCompleteBooking, onCancelScheduledSession } = makeProps({
+    const { props } = makeProps({
       isScheduled: true,
       scheduledSession,
     });
@@ -138,13 +139,10 @@ describe('ChainCardView behavior', () => {
     expect(
       screen.queryByRole('button', { name: 'Schedule' }),
     ).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Complete booking' }));
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Interrupt / Adjudicate' }),
-    );
-    expect(onCompleteBooking).toHaveBeenCalledTimes(1);
-    expect(onCancelScheduledSession).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole('button', { name: 'Complete booking' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start' })).toBeInTheDocument();
   });
 
   it('shows durationless and completion text branches', () => {
