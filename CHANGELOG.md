@@ -45,9 +45,17 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   minutes instead of the full planned duration, simplified the check-in panel
   title to Focus Overview, and unified multi-unit daily plan notes into a
   single input per task.
+- Updated session auto-completion limits to planned duration + 15 minutes for
+  fixed-duration tasks and 2 hours for durationless tasks (aligned across
+  client and Supabase cloud settlement), with a Focus Mode grace-period hint.
+- Added a "Complete & Next" button and `Cmd/Ctrl + Shift + Enter` shortcut in
+  the task completion dialog to seamlessly start another round of the same task
+  without leaving Focus Mode.
 - Disabled PWA Service Worker generation in staging builds and auto-unregistered
   stale Service Workers on staging pages so the fixed Netlify branch URL always
   reflects the latest deploy.
+- Documented auto-shipping completed, verified changes directly to the active
+  feature/staging branch (`AGENTS.md` and `momentum-dev` skill).
 
 ### Changed
 

@@ -41,7 +41,10 @@ Key discipline checks:
 2. For behavior or UI changes, run the `verify` skill (`.agents/skills/verify/SKILL.md`) before shipping.
 3. Update `CHANGELOG.md` under `Unreleased` for user-visible changes and review relevant docs per `docs/guides/change-management.md`.
 4. Stage only intended files (never `.env*`, generated reports, or `supabase/.temp/`) on a feature branch (never `main`/`master`).
-5. Ship with:
+5. Ship automatically on feature/staging branches (e.g. `new-feature-branch`)
+   once tests, build, and `CHANGELOG.md` updates pass — no extra confirmation
+   needed before pushing to the staging branch (never auto-merge/push to
+   `main`/`master` or run remote `supabase db push` without user approval):
 
    ```bash
    npm run ship -- --design-reviewed "type: concise summary"
