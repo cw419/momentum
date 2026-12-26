@@ -63,6 +63,8 @@ export function useAppShellViewModels(
     handleScheduleChain: domains.handleScheduleChain,
     handleStartChain: domains.handleStartChain,
     handleCompleteGoalChain: domains.handleCompleteGoalChain,
+    handleArchiveChain: domains.handleArchiveChain,
+    handleUnarchiveChain: domains.handleUnarchiveChain,
     addUnits: domains.addUnits,
     removeUnits: domains.removeUnits,
     removePlanItem: domains.removePlanItem,

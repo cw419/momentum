@@ -17,6 +17,8 @@ export const ChainCard: React.FC<ChainCardProps> = React.memo(
     onViewDetail,
     onCancelScheduledSession,
     onCompleteBooking,
+    onArchive,
+    onAddToToday,
     onDelete,
   }) => {
     const {
@@ -52,6 +54,15 @@ export const ChainCard: React.FC<ChainCardProps> = React.memo(
         onCompleteBooking={() => onCompleteBooking?.(chain.id)}
         onCancelScheduledSession={() => onCancelScheduledSession?.(chain.id)}
         onToggleMenu={handleToggleMenu}
+        onArchive={
+          onArchive
+            ? () => {
+                handleToggleMenu();
+                onArchive(chain.id);
+              }
+            : undefined
+        }
+        onAddToToday={onAddToToday ? () => onAddToToday(chain.id) : undefined}
         onShowDeleteConfirm={handleShowDeleteConfirm}
         onConfirmDelete={handleConfirmDelete}
         onCancelDelete={handleCancelDelete}

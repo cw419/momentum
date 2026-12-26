@@ -334,6 +334,65 @@ export function useChainsDomain({
     onNavigateToDashboard();
   };
 
+  const handleArchiveChain = async (chainId: string) => {
+    const current = readState();
+    const chain = current.chains.find((candidate) => candidate.id === chainId);
+    if (!chain || chain.goalCompletedAt) return;
+    const pendingToday = current.dailyPlans
+      .filter((plan) => !plan.closedAt)
+      .flatMap((plan) => plan.items)
+      .some((item) => item.chainId === chainId && item.status === 'pending');
+    if (pendingToday) {
+      toast.error(
+        tr(
+          '今日计划中仍有该任务的未完成单元，请先完成或移除后再归档。',
+          'This task still has unfinished units in today’s plan. Complete or remove them first.',
+        ),
+      );
+      return;
+    }
+    const updatedChains = current.chains.map((candidate) =>
+      candidate.id === chainId
+        ? { ...candidate, goalCompletedAt: new Date() }
+        : candidate,
+    );
+    await safelySaveChains(updatedChains, readState().chains);
+    setState((previous) => ({
+      ...previous,
+      chains: updatedChains,
+      chainsRevision: previous.chainsRevision + 1,
+    }));
+    toast.success(
+      tr(
+        `已归档「${chain.name}」，可随时在已归档标签中恢复`,
+        `Archived “${chain.name}”. You can restore it anytime from Archived.`,
+      ),
+    );
+  };
+
+  const handleUnarchiveChain = async (chainId: string) => {
+    const current = readState();
+    const chain = current.chains.find((candidate) => candidate.id === chainId);
+    if (!chain || !chain.goalCompletedAt) return;
+    const updatedChains = current.chains.map((candidate) =>
+      candidate.id === chainId
+        ? { ...candidate, goalCompletedAt: undefined }
+        : candidate,
+    );
+    await safelySaveChains(updatedChains, readState().chains);
+    setState((previous) => ({
+      ...previous,
+      chains: updatedChains,
+      chainsRevision: previous.chainsRevision + 1,
+    }));
+    toast.success(
+      tr(
+        `已将「${chain.name}」恢复到活跃列表`,
+        `Restored “${chain.name}” to active chains`,
+      ),
+    );
+  };
+
   return {
     handleCreateChain,
     handleCreateChainForToday,
@@ -341,5 +400,7 @@ export function useChainsDomain({
     handleEditChain,
     handleSaveChain,
     handleCompleteGoalChain,
+    handleArchiveChain,
+    handleUnarchiveChain,
   };
 }

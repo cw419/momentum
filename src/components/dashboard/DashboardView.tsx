@@ -88,7 +88,7 @@ export function DashboardView({
   isLoading = false,
   onCreateChain,
   onCreateChainForToday,
-  onCreateTaskGroup,
+  onCreateTaskGroup: _onCreateTaskGroup,
   onOpenRSIP,
   onStartChain,
   onAddPlanUnits,
@@ -101,6 +101,8 @@ export function DashboardView({
   onCancelScheduledSession,
   onCompleteBooking,
   onDeleteChain,
+  onArchiveChain,
+  onUnarchiveChain,
   onImportChains: _onImportChains,
   onRestoreChains: _onRestoreChains,
   onPermanentDeleteChains: _onPermanentDeleteChains,
@@ -209,10 +211,10 @@ export function DashboardView({
         {!isLoading && chains.length > 0 && (
           <div
             data-testid="global-booking-bar"
-            className="mx-auto mb-8 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-200/70 bg-gradient-to-r from-blue-50/80 to-indigo-50/50 px-5 py-3.5 dark:border-blue-800/60 dark:from-blue-950/30 dark:to-indigo-950/20"
+            className="mx-auto mb-8 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-white/95 px-5 py-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-600 dark:bg-blue-500/25 dark:text-blue-300">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
                 <CalendarClock size={18} aria-hidden="true" />
               </div>
               <div className="min-w-0">
@@ -221,7 +223,7 @@ export function DashboardView({
                     {tr('全局预约启动', 'Global Booking')}
                   </span>
                   {bookingStats.currentStreak > 0 && (
-                    <span className="rounded-full bg-blue-100 px-2 py-0.5 font-mono text-xs font-semibold text-blue-700 dark:bg-blue-900/60 dark:text-blue-300">
+                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300">
                       {tr(
                         `连续守约 #${bookingStats.currentStreak}`,
                         `Streak #${bookingStats.currentStreak}`,
@@ -229,7 +231,7 @@ export function DashboardView({
                     </span>
                   )}
                 </div>
-                <p className="font-chinese text-xs text-gray-600 dark:text-slate-400">
+                <p className="font-chinese text-xs text-gray-500 dark:text-slate-400">
                   {hasActiveBooking
                     ? tr(
                         '当前已有预约倒计时进行中，请在页面顶部及时开始任务。',
@@ -247,9 +249,9 @@ export function DashboardView({
               type="button"
               onClick={() => setShowBookingModal(true)}
               data-testid="global-booking-trigger"
-              className="focus-ring flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 font-chinese text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
+              className="focus-ring flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 font-chinese text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
             >
-              <CalendarClock size={16} aria-hidden="true" />
+              <CalendarClock size={15} aria-hidden="true" />
               <span>
                 {hasActiveBooking
                   ? tr('更换预约任务', 'Change Booked Task')
@@ -306,6 +308,12 @@ export function DashboardView({
             />
             <DashboardChainsSection
               topLevelChains={topLevelChains}
+              archivedChains={timelineChains.filter(
+                (chain) =>
+                  chain.type !== 'group' &&
+                  Boolean(chain.goalCompletedAt) &&
+                  chain.deletedAt == null,
+              )}
               recycleBinCount={recycleBinCount}
               getScheduledSession={getScheduledSession}
               onStartChain={(chainId) => setPendingStart({ chainId })}
@@ -313,12 +321,22 @@ export function DashboardView({
               onViewChainDetail={onViewChainDetail}
               onCancelScheduledSession={onCancelScheduledSession}
               onCompleteBooking={onCompleteBooking}
+              onArchiveChain={
+                onArchiveChain
+                  ? (chainId) => void onArchiveChain(chainId)
+                  : undefined
+              }
+              onUnarchiveChain={
+                onUnarchiveChain
+                  ? (chainId) => void onUnarchiveChain(chainId)
+                  : undefined
+              }
+              onAddToToday={(chainId) => void onAddPlanUnits(chainId, 1)}
               onDeleteChain={onDeleteChain}
               onShowRecycleBin={showRecycleBinModal}
               onShowImportExport={showImportExportModal}
               onOpenRSIP={onOpenRSIP}
               onCreateChain={onCreateChain}
-              onCreateTaskGroup={onCreateTaskGroup}
               tr={tr}
             />
           </>

@@ -288,6 +288,8 @@ export function AppShellView({
                 }
                 onCompleteBooking={dashboard.handleCompleteBooking}
                 onDeleteChain={dashboard.handleDeleteChain}
+                onArchiveChain={dashboard.handleArchiveChain}
+                onUnarchiveChain={dashboard.handleUnarchiveChain}
                 onImportChains={dashboard.handleImportChains}
                 onRestoreChains={dashboard.handleRestoreChains}
                 onPermanentDeleteChains={dashboard.handlePermanentDeleteChains}

@@ -15,6 +15,8 @@ export interface ChainCardProps {
   onViewDetail: (chainId: string) => void;
   onCancelScheduledSession?: (chainId: string) => void;
   onCompleteBooking?: (chainId: string) => void;
+  onArchive?: (chainId: string) => void;
+  onAddToToday?: (chainId: string) => void;
   onDelete: (chainId: string) => void;
 }
 
@@ -39,6 +41,8 @@ export interface ChainCardViewProps {
   onCompleteBooking: () => void;
   onCancelScheduledSession: () => void;
   onToggleMenu: () => void;
+  onArchive?: () => void;
+  onAddToToday?: () => void;
   onShowDeleteConfirm: () => void;
   onConfirmDelete: () => void;
   onCancelDelete: () => void;

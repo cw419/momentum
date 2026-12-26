@@ -80,6 +80,12 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Removed the Sacred Seat Trigger selector from the chain editor (renamed Main
   Chain Settings to Timing Settings) so creating a chain only requires basic
   info, duration, and description.
+- Redesigned Dashboard visual hierarchy and palette: replaced high-contrast
+  amber/emerald boxes on Today's Plan and Completed Timeline with a unified
+  neutral + indigo design and refined FullCalendar event styling, compacted
+  Chain Cards with quick "+ Today" actions, added automatic Goal/Periodic
+  grouping, search, and universal Archive/Unarchive tabs, and removed the
+  "New Group" entry from the Dashboard.
 
 ### Changed
 

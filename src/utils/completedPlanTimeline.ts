@@ -28,16 +28,22 @@ function toTimelineEvent(
       ? completed
       : new Date(start.getTime() + 60 * 1000);
 
+  const isGoal = chain?.taskDirection === 'goal';
+
   return {
     id: record.id,
     title: `✓ [${tr(
-      chain?.taskDirection === 'goal' ? '目标项' : '周期项',
-      chain?.taskDirection === 'goal' ? 'Goal' : 'Periodic',
+      isGoal ? '目标项' : '周期项',
+      isGoal ? 'Goal' : 'Periodic',
     )}] ${chain?.name ?? ''}`,
     start,
     end,
-    backgroundColor: '#059669',
-    borderColor: '#047857',
+    backgroundColor: isGoal ? '#eef2ff' : '#f0f9ff',
+    borderColor: isGoal ? '#6366f1' : '#0ea5e9',
+    textColor: isGoal ? '#312e81' : '#0c4a6e',
+    classNames: [
+      isGoal ? 'momentum-fc-event--goal' : 'momentum-fc-event--periodic',
+    ],
     extendedProps: {
       durationMinutes: Math.max(
         1,

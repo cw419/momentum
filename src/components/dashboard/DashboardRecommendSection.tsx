@@ -103,7 +103,7 @@ const DashboardRecommendSectionComponent: React.FC<
 
   return (
     <section
-      className="mb-10 animate-fade-in"
+      className="mx-auto mb-10 max-w-5xl animate-fade-in"
       aria-label={tr('今日推荐', "Today's picks")}
     >
       <div className="mb-3 flex items-center gap-2">

@@ -1,0 +1,71 @@
+.momentum-timeline {
+  --fc-border-color: rgb(148 163 184 / 0.18);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgb(248 250 252 / 0.7);
+  --fc-today-bg-color: transparent;
+  --fc-now-indicator-color: #6366f1;
+}
+
+.dark .momentum-timeline {
+  --fc-border-color: rgb(71 85 105 / 0.28);
+  --fc-neutral-bg-color: rgb(15 23 42 / 0.6);
+  --fc-now-indicator-color: #818cf8;
+}
+
+.momentum-timeline .fc-theme-standard .fc-scrollgrid {
+  border: 0;
+}
+
+.momentum-timeline .fc-theme-standard td,
+.momentum-timeline .fc-theme-standard th {
+  border-color: var(--fc-border-color);
+}
+
+.momentum-timeline .fc-timegrid-slot-label-cushion {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: rgb(100 116 139);
+}
+
+.dark .momentum-timeline .fc-timegrid-slot-label-cushion {
+  color: rgb(148 163 184);
+}
+
+.momentum-timeline .fc-timegrid-event {
+  border-radius: 0.65rem;
+  border-width: 1px 1px 1px 3px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
+  overflow: hidden;
+}
+
+.momentum-timeline .fc-timegrid-event .fc-event-main {
+  padding: 2px 6px;
+}
+
+.momentum-timeline .momentum-fc-event--goal {
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+  border-left-color: #6366f1;
+  color: #312e81;
+}
+
+.dark .momentum-timeline .momentum-fc-event--goal {
+  background-color: rgb(99 102 241 / 0.18);
+  border-color: rgb(129 140 248 / 0.35);
+  border-left-color: #818cf8;
+  color: #e0e7ff;
+}
+
+.momentum-timeline .momentum-fc-event--periodic {
+  background-color: #f0f9ff;
+  border-color: #bae6fd;
+  border-left-color: #0ea5e9;
+  color: #0c4a6e;
+}
+
+.dark .momentum-timeline .momentum-fc-event--periodic {
+  background-color: rgb(14 165 233 / 0.16);
+  border-color: rgb(56 189 248 / 0.32);
+  border-left-color: #38bdf8;
+  color: #e0f2fe;
+}

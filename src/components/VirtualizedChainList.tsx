@@ -13,6 +13,8 @@ interface VirtualizedChainListProps {
   onViewDetail: (chainId: string) => void;
   onCancelScheduledSession?: (chainId: string) => void;
   onCompleteBooking?: (chainId: string) => void;
+  onArchive?: (chainId: string) => void;
+  onAddToToday?: (chainId: string) => void;
   onDelete: (chainId: string) => void;
 }
 
@@ -26,6 +28,8 @@ export const VirtualizedChainList: React.FC<VirtualizedChainListProps> =
       onViewDetail,
       onCancelScheduledSession,
       onCompleteBooking,
+      onArchive,
+      onAddToToday,
       onDelete,
     }) => {
       const { tr } = useI18n();
@@ -59,6 +63,8 @@ export const VirtualizedChainList: React.FC<VirtualizedChainListProps> =
                 onViewDetail={onViewDetail}
                 onCancelScheduledSession={onCancelScheduledSession}
                 onCompleteBooking={onCompleteBooking}
+                onArchive={onArchive}
+                onAddToToday={onAddToToday}
                 onDelete={onDelete}
               />
             );
@@ -71,6 +77,8 @@ export const VirtualizedChainList: React.FC<VirtualizedChainListProps> =
           onViewDetail,
           onCancelScheduledSession,
           onCompleteBooking,
+          onArchive,
+          onAddToToday,
           onDelete,
         ],
       );
@@ -79,7 +87,7 @@ export const VirtualizedChainList: React.FC<VirtualizedChainListProps> =
         <div
           role="list"
           aria-label={tr('任务链列表', 'Task chains list')}
-          className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3"
+          className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
         >
           {topLevelChains.map((chainNode) => (
             <div
@@ -88,7 +96,7 @@ export const VirtualizedChainList: React.FC<VirtualizedChainListProps> =
               className="chain-card-item"
               style={{
                 contentVisibility: 'auto',
-                containIntrinsicSize: 'auto 280px',
+                containIntrinsicSize: 'auto 140px',
               }}
             >
               {renderChainItem(chainNode)}

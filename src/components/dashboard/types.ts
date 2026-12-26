@@ -49,6 +49,8 @@ export interface DashboardProps {
   onCancelScheduledSession?: (chainId: string) => void;
   onCompleteBooking?: (chainId: string) => void;
   onDeleteChain: (chainId: string) => void;
+  onArchiveChain?: (chainId: string) => void | Promise<void>;
+  onUnarchiveChain?: (chainId: string) => void | Promise<void>;
   onImportChains: (
     chains: Chain[],
     options?: DashboardImportOptions,

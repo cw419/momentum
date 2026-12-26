@@ -176,7 +176,7 @@ describe('ChainCardView behavior', () => {
     render(<ChainCardView {...props} />);
 
     expect(screen.getByText('First time')).toBeInTheDocument();
-    expect(screen.getByText('Group')).toBeInTheDocument();
+    expect(screen.getByText('Periodic')).toBeInTheDocument();
     expect(screen.getByText('3 completions')).toBeInTheDocument();
   });
 
