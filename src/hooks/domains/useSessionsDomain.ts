@@ -103,6 +103,7 @@ export function useSessionsDomain({
 
   const {
     handleCompleteSession,
+    handleCompleteAndContinueSession,
     handleAutoCompleteSession,
     handleInterruptSession,
   } = createCompletionHandlers({
@@ -114,6 +115,7 @@ export function useSessionsDomain({
     activeSessionId,
     setActiveSessionId,
     onNavigateToDashboard,
+    onStartNextRound: handleStartChain,
     taskLifecycleEvents,
     tr,
   });
@@ -126,6 +128,7 @@ export function useSessionsDomain({
     handleScheduleChain,
     handleStartChain,
     handleCompleteSession,
+    handleCompleteAndContinueSession,
     handleAutoCompleteSession,
     handleInterruptSession,
     handlePauseSession,

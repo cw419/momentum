@@ -8,9 +8,17 @@ export function useTaskCompletionDialog(params: {
   chainId: string;
   isDurationless: boolean;
   onComplete: (description: string, notes?: string) => void;
+  onCompleteAndContinue?: (description: string, notes?: string) => void;
   onCancel: () => void;
 }) {
-  const { isOpen, chainId, isDurationless, onComplete, onCancel } = params;
+  const {
+    isOpen,
+    chainId,
+    isDurationless,
+    onComplete,
+    onCompleteAndContinue,
+    onCancel,
+  } = params;
 
   const [description, setDescription] = useState('');
   const [notes, setNotes] = useState('');
@@ -116,6 +124,42 @@ export function useTaskCompletionDialog(params: {
     sanitizeInput,
   ]);
 
+  const handleSubmitAndContinue = useCallback(() => {
+    if (!onCompleteAndContinue) return;
+    if (isDurationless && !description.trim()) {
+      return;
+    }
+
+    const sanitizedDescription = sanitizeInput(description);
+    const sanitizedNotes = notes.trim() ? sanitizeInput(notes) : undefined;
+
+    onCompleteAndContinue(sanitizedDescription || '', sanitizedNotes);
+    resetForm();
+  }, [
+    description,
+    isDurationless,
+    notes,
+    onCompleteAndContinue,
+    resetForm,
+    sanitizeInput,
+  ]);
+
+  useEffect(() => {
+    if (!isOpen || !onCompleteAndContinue) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.key === 'Enter' &&
+        event.shiftKey &&
+        (event.metaKey || event.ctrlKey)
+      ) {
+        event.preventDefault();
+        handleSubmitAndContinue();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleSubmitAndContinue, isOpen, onCompleteAndContinue]);
+
   const handleCancel = useCallback(() => {
     onCancel();
   }, [onCancel]);
@@ -152,20 +196,37 @@ export function useTaskCompletionDialog(params: {
         }
       } else if (event.key === 'Enter') {
         event.preventDefault();
-        handleSubmit();
+        if (event.shiftKey && (event.metaKey || event.ctrlKey)) {
+          handleSubmitAndContinue();
+        } else {
+          handleSubmit();
+        }
       }
     },
-    [description, handleSubmit, recentDescriptions, showNotes],
+    [
+      description,
+      handleSubmit,
+      handleSubmitAndContinue,
+      recentDescriptions,
+      showNotes,
+    ],
   );
 
   const handleNotesKeyDown = useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.key === 'Enter' && event.ctrlKey) {
+      if (
+        event.key === 'Enter' &&
+        event.shiftKey &&
+        (event.metaKey || event.ctrlKey)
+      ) {
+        event.preventDefault();
+        handleSubmitAndContinue();
+      } else if (event.key === 'Enter' && event.ctrlKey) {
         event.preventDefault();
         handleSubmit();
       }
     },
-    [handleSubmit],
+    [handleSubmit, handleSubmitAndContinue],
   );
 
   return {
@@ -181,6 +242,7 @@ export function useTaskCompletionDialog(params: {
     descriptionInputRef,
     notesTextareaRef,
     handleSubmit,
+    handleSubmitAndContinue,
     handleCancel,
     showNotes,
     toggleQuickFill,

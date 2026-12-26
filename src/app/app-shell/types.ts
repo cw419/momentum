@@ -168,10 +168,15 @@ interface AppShellBettingModalViewModel {
 export interface AppShellSessionViewModel {
   activeSession: ActiveSession | null;
   activeChain: Chain | null;
+  remainingPlanUnitsForChain: number;
   auxiliaryJudgmentChain: Chain | null;
   clearAuxiliaryJudgment: () => void;
   bettingModal: AppShellBettingModalViewModel;
   handleCompleteSession: (description?: string, notes?: string) => void;
+  handleCompleteAndContinueSession: (
+    description?: string,
+    notes?: string,
+  ) => Promise<void>;
   handleInterruptSession: (reason?: string) => void;
   handlePauseSession: () => void;
   handleResumeSession: () => void;

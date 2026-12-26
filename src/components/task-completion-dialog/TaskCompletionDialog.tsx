@@ -12,7 +12,9 @@ interface TaskCompletionDialogProps {
   chainName: string;
   chainId: string;
   isDurationless?: boolean;
+  remainingPlanUnitsForChain?: number;
   onComplete: (description: string, notes?: string) => void;
+  onCompleteAndContinue?: (description: string, notes?: string) => void;
   onCancel: () => void;
 }
 
@@ -21,7 +23,9 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
   chainName,
   chainId,
   isDurationless = false,
+  remainingPlanUnitsForChain = 0,
   onComplete,
+  onCompleteAndContinue,
   onCancel,
 }) => {
   const { tr } = useI18n();
@@ -37,6 +41,7 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
     descriptionInputRef,
     notesTextareaRef,
     handleSubmit,
+    handleSubmitAndContinue,
     handleCancel,
     showNotes,
     toggleQuickFill,
@@ -48,6 +53,7 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
     chainId,
     isDurationless,
     onComplete,
+    onCompleteAndContinue,
     onCancel,
   });
 
@@ -96,8 +102,12 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
       <TaskCompletionDialogFooter
         tr={tr}
         disableComplete={disableComplete}
+        remainingPlanUnitsForChain={remainingPlanUnitsForChain}
         onCancel={handleCancel}
         onSubmit={handleSubmit}
+        onSubmitAndContinue={
+          onCompleteAndContinue ? handleSubmitAndContinue : undefined
+        }
       />
     </DialogShell>
   );

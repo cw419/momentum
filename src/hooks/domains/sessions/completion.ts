@@ -21,7 +21,7 @@ import {
   updateChainsForSuccess,
 } from './completionState';
 import { toast } from '../../../utils/toast';
-import { setPlanItemStatus } from '../../../utils/dailyPlans';
+import { getTodayPlan, setPlanItemStatus } from '../../../utils/dailyPlans';
 
 const pendingCloudCompletions = new WeakMap<MomentumStorage, Set<string>>();
 
@@ -66,6 +66,10 @@ interface CreateCompletionHandlersParams {
   activeSessionId: string | null;
   setActiveSessionId: (sessionId: string | null) => void;
   onNavigateToDashboard?: () => void;
+  onStartNextRound?: (
+    chainId: string,
+    dailyPlanItemId?: string,
+  ) => Promise<void>;
   taskLifecycleEvents?: TaskLifecycleEventPublisher;
   tr: (zh: string, en: string) => string;
 }
@@ -73,6 +77,10 @@ interface CreateCompletionHandlersParams {
 interface CompletionOverrides {
   completedAt: Date;
   actualDuration: number;
+}
+
+interface CompletionFlowOptions {
+  skipNavigateToDashboard?: boolean;
 }
 
 export function createCompletionHandlers({
@@ -84,6 +92,7 @@ export function createCompletionHandlers({
   activeSessionId,
   setActiveSessionId,
   onNavigateToDashboard,
+  onStartNextRound,
   taskLifecycleEvents,
   tr,
 }: CreateCompletionHandlersParams) {
@@ -171,6 +180,7 @@ export function createCompletionHandlers({
     description?: string,
     notes?: string,
     overrides?: CompletionOverrides,
+    options?: CompletionFlowOptions,
   ) => {
     const currentState = readState();
     const activeSession = currentState.activeSession;
@@ -284,7 +294,9 @@ export function createCompletionHandlers({
       activeSession: null,
       completionHistory: updatedHistory,
     }));
-    onNavigateToDashboard?.();
+    if (!options?.skipNavigateToDashboard) {
+      onNavigateToDashboard?.();
+    }
   };
 
   function publishCloudCompletion(
@@ -323,14 +335,15 @@ export function createCompletionHandlers({
     successful: boolean,
     description?: string,
     notes?: string,
-  ) => {
+    options?: CompletionFlowOptions,
+  ): Promise<boolean> => {
     const session = readState().activeSession;
-    if (!session || !storage.finishSession) return;
+    if (!session || !storage.finishSession) return false;
     const sessionKey =
       session.id ?? `${session.chainId}:${session.startedAt.getTime()}`;
     const pending = pendingCloudCompletions.get(storage) ?? new Set<string>();
     pendingCloudCompletions.set(storage, pending);
-    if (pending.has(sessionKey)) return;
+    if (pending.has(sessionKey)) return false;
     pending.add(sessionKey);
     let settled = false;
     try {
@@ -365,7 +378,10 @@ export function createCompletionHandlers({
         taskTimeStats,
       }));
       setActiveSessionId(activeSession?.id ?? null);
-      if (!activeSession) onNavigateToDashboard?.();
+      if (!activeSession && !options?.skipNavigateToDashboard) {
+        onNavigateToDashboard?.();
+      }
+      return !activeSession;
     } catch (error) {
       logger.error(
         'SESSIONS',
@@ -384,6 +400,7 @@ export function createCompletionHandlers({
               'Cloud settlement failed. Please retry; session state will refresh from the cloud.',
             ),
       );
+      return false;
     } finally {
       pending.delete(sessionKey);
     }
@@ -394,6 +411,53 @@ export function createCompletionHandlers({
       return finishCloudSession(true, description, notes);
     }
     completeSession(description, notes);
+  };
+
+  const handleCompleteAndContinueSession = async (
+    description?: string,
+    notes?: string,
+  ) => {
+    const currentState = readState();
+    const activeSession = currentState.activeSession;
+    if (!activeSession) return;
+    const chain = currentState.chains.find(
+      (item) => item.id === activeSession.chainId,
+    );
+    if (!chain) return;
+
+    const completedPlanItemId = resolveDailyPlanItemId(
+      currentState,
+      activeSession,
+    );
+
+    if (storage.finishSession) {
+      const settled = await finishCloudSession(true, description, notes, {
+        skipNavigateToDashboard: true,
+      });
+      if (!settled) return;
+    } else {
+      completeSession(description, notes, undefined, {
+        skipNavigateToDashboard: true,
+      });
+    }
+
+    const todayPlan = getTodayPlan(readState().dailyPlans ?? []);
+    const nextPendingItem = todayPlan?.items.find(
+      (item) =>
+        item.chainId === chain.id &&
+        item.status === 'pending' &&
+        item.id !== completedPlanItemId,
+    );
+
+    if (onStartNextRound) {
+      await onStartNextRound(chain.id, nextPendingItem?.id);
+      toast.success(
+        tr(
+          `已完成「${chain.name}」，已无缝开启下一轮`,
+          `Completed "${chain.name}" — next round started`,
+        ),
+      );
+    }
   };
 
   const handleAutoCompleteSession = (
@@ -472,6 +536,7 @@ export function createCompletionHandlers({
 
   return {
     handleCompleteSession,
+    handleCompleteAndContinueSession,
     handleAutoCompleteSession,
     handleInterruptSession,
   };

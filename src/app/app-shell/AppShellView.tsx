@@ -108,7 +108,16 @@ export function AppShellView({
               <FocusMode
                 session={session.activeSession}
                 chain={session.activeChain}
+                remainingPlanUnitsForChain={session.remainingPlanUnitsForChain}
                 onComplete={session.handleCompleteSession}
+                onCompleteAndContinue={(description, notes) =>
+                  runAsync(
+                    session.handleCompleteAndContinueSession(
+                      description,
+                      notes,
+                    ),
+                  )
+                }
                 onInterrupt={session.handleInterruptSession}
                 onPause={session.handlePauseSession}
                 onResume={session.handleResumeSession}

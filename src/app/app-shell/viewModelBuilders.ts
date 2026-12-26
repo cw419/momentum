@@ -15,6 +15,7 @@ import type {
   ViewState,
 } from '../../types';
 import { queryOptimizer } from '../../utils/queryOptimizer';
+import { getTodayPlan } from '../../utils/dailyPlans';
 import type {
   AppShellAppViewModel,
   AppShellDashboardViewModel,
@@ -136,6 +137,7 @@ interface BuildRsipViewModelInputs {
 
 interface BuildSessionViewModelInputs {
   chains: Chain[];
+  dailyPlans?: DailyPlan[];
   activeSession: ActiveSession | null;
   showAuxiliaryJudgment: string | null;
   clearAuxiliaryJudgment: () => void;
@@ -143,6 +145,10 @@ interface BuildSessionViewModelInputs {
   pendingChainId: string | null;
   currentSessionId: string | null;
   handleCompleteSession: (description?: string, notes?: string) => void;
+  handleCompleteAndContinueSession: (
+    description?: string,
+    notes?: string,
+  ) => Promise<void>;
   handleInterruptSession: (reason?: string) => void;
   handlePauseSession: () => void;
   handleResumeSession: () => void;
@@ -267,6 +273,16 @@ export function buildSessionViewModel(
     inputs.chains,
     inputs.activeSession?.chainId,
   );
+  const todayPlan = getTodayPlan(inputs.dailyPlans ?? []);
+  const remainingPlanUnitsForChain =
+    inputs.activeSession && todayPlan
+      ? todayPlan.items.filter(
+          (item) =>
+            item.chainId === inputs.activeSession?.chainId &&
+            item.status === 'pending' &&
+            item.id !== inputs.activeSession?.dailyPlanItemId,
+        ).length
+      : 0;
   const auxiliaryJudgmentChain = findChainById(
     inputs.chains,
     inputs.showAuxiliaryJudgment,
@@ -285,10 +301,12 @@ export function buildSessionViewModel(
   return {
     activeSession: inputs.activeSession,
     activeChain,
+    remainingPlanUnitsForChain,
     auxiliaryJudgmentChain,
     clearAuxiliaryJudgment: inputs.clearAuxiliaryJudgment,
     bettingModal,
     handleCompleteSession: inputs.handleCompleteSession,
+    handleCompleteAndContinueSession: inputs.handleCompleteAndContinueSession,
     handleInterruptSession: inputs.handleInterruptSession,
     handlePauseSession: inputs.handlePauseSession,
     handleResumeSession: inputs.handleResumeSession,

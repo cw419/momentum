@@ -106,6 +106,7 @@ export function useAppShellViewModels(
   });
   const session = buildSessionViewModel({
     chains: state.chains,
+    dailyPlans: state.dailyPlans,
     activeSession: state.activeSession,
     showAuxiliaryJudgment: state.showAuxiliaryJudgment,
     clearAuxiliaryJudgment: () =>
@@ -114,6 +115,7 @@ export function useAppShellViewModels(
     pendingChainId: state.pendingChainId,
     currentSessionId: state.currentSessionId,
     handleCompleteSession: domains.handleCompleteSession,
+    handleCompleteAndContinueSession: domains.handleCompleteAndContinueSession,
     handleInterruptSession: domains.handleInterruptSession,
     handlePauseSession: domains.handlePauseSession,
     handleResumeSession: domains.handleResumeSession,

@@ -1,12 +1,19 @@
 import { useEffect, useRef } from 'react';
 import type { ActiveSession } from '../../../types';
 
-export const AUTO_COMPLETION_GRACE_MINUTES = 30;
+export const AUTO_COMPLETION_GRACE_MINUTES = 15;
+export const DURATIONLESS_AUTO_COMPLETION_MINUTES = 120;
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
-export function getAutoCompletionAt(session: ActiveSession): Date {
-  const activeLimitMs =
-    (session.duration + AUTO_COMPLETION_GRACE_MINUTES) * 60 * 1000;
+export function getAutoCompletionAt(
+  session: ActiveSession,
+  isDurationless = false,
+): Date {
+  const effectiveDurationless = isDurationless || session.duration <= 0;
+  const activeLimitMinutes = effectiveDurationless
+    ? DURATIONLESS_AUTO_COMPLETION_MINUTES
+    : session.duration + AUTO_COMPLETION_GRACE_MINUTES;
+  const activeLimitMs = activeLimitMinutes * 60 * 1000;
   return new Date(
     session.startedAt.getTime() + session.totalPausedTime + activeLimitMs,
   );
@@ -27,10 +34,13 @@ export function useSessionAutoCompletion({
   onAutoCompleteRef.current = onAutoComplete;
 
   useEffect(() => {
-    if (!session || session.isPaused || isDurationless) return undefined;
+    if (!session || session.isPaused) return undefined;
 
-    const completedAt = getAutoCompletionAt(session);
-    const actualDuration = session.duration;
+    const effectiveDurationless = isDurationless || session.duration <= 0;
+    const completedAt = getAutoCompletionAt(session, effectiveDurationless);
+    const actualDuration = effectiveDurationless
+      ? DURATIONLESS_AUTO_COMPLETION_MINUTES
+      : session.duration;
     let timeout: ReturnType<typeof setTimeout> | undefined;
 
     const schedule = () => {

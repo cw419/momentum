@@ -29,7 +29,7 @@ describe('useSessionAutoCompletion', () => {
     vi.useRealTimers();
   });
 
-  it('auto-completes at the planned duration plus the grace period', async () => {
+  it('auto-completes fixed-duration sessions at planned duration plus 15m grace period', async () => {
     const onAutoComplete = vi.fn();
     const session = createSession();
     renderHook(() =>
@@ -41,7 +41,7 @@ describe('useSessionAutoCompletion', () => {
     );
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync((25 + 30) * 60 * 1000 - 1);
+      await vi.advanceTimersByTimeAsync((25 + 15) * 60 * 1000 - 1);
     });
     expect(onAutoComplete).not.toHaveBeenCalled();
 
@@ -49,8 +49,33 @@ describe('useSessionAutoCompletion', () => {
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(onAutoComplete).toHaveBeenCalledWith(
-      new Date('2026-09-02T14:55:00.000Z'),
+      new Date('2026-09-02T14:40:00.000Z'),
       25,
+    );
+  });
+
+  it('auto-completes durationless sessions at 2 hours (120m)', async () => {
+    const onAutoComplete = vi.fn();
+    const session = createSession({ duration: 0, isForwardTimer: true });
+    renderHook(() =>
+      useSessionAutoCompletion({
+        session,
+        isDurationless: true,
+        onAutoComplete,
+      }),
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(120 * 60 * 1000 - 1);
+    });
+    expect(onAutoComplete).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(onAutoComplete).toHaveBeenCalledWith(
+      new Date('2026-09-02T16:00:00.000Z'),
+      120,
     );
   });
 
@@ -68,35 +93,24 @@ describe('useSessionAutoCompletion', () => {
     );
 
     expect(getAutoCompletionAt(session)).toEqual(
-      new Date('2026-09-02T15:00:00.000Z'),
+      new Date('2026-09-02T14:45:00.000Z'),
     );
     expect(onAutoComplete).toHaveBeenCalledWith(
-      new Date('2026-09-02T15:00:00.000Z'),
+      new Date('2026-09-02T14:45:00.000Z'),
       25,
     );
   });
 
-  it('does not schedule paused or durationless sessions', async () => {
+  it('does not schedule paused sessions', async () => {
     const onAutoComplete = vi.fn();
-    const { rerender } = renderHook(
-      ({ session, isDurationless }) =>
-        useSessionAutoCompletion({
-          session,
-          isDurationless,
-          onAutoComplete,
-        }),
-      {
-        initialProps: {
-          session: createSession({ isPaused: true }),
-          isDurationless: false,
-        },
-      },
+    renderHook(() =>
+      useSessionAutoCompletion({
+        session: createSession({ isPaused: true }),
+        isDurationless: false,
+        onAutoComplete,
+      }),
     );
 
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000);
-    });
-    rerender({ session: createSession(), isDurationless: true });
     await act(async () => {
       await vi.advanceTimersByTimeAsync(4 * 60 * 60 * 1000);
     });

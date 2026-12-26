@@ -17,7 +17,9 @@ import { useI18n } from '../../i18n';
 interface FocusModeProps {
   session: ActiveSession;
   chain: Chain;
+  remainingPlanUnitsForChain?: number;
   onComplete: (description?: string, notes?: string) => void;
+  onCompleteAndContinue?: (description?: string, notes?: string) => void;
   onInterrupt: (reason?: string) => void;
   onPause: (duration?: number) => void;
   onResume: () => void;
@@ -32,7 +34,9 @@ interface FocusModeProps {
 export function FocusMode({
   session,
   chain,
+  remainingPlanUnitsForChain = 0,
   onComplete,
+  onCompleteAndContinue,
   onInterrupt,
   onPause,
   onResume,
@@ -128,6 +132,13 @@ export function FocusMode({
     onComplete(description, notes);
   };
 
+  const handleDirectCompleteAndContinue = onCompleteAndContinue
+    ? (description?: string, notes?: string) => {
+        setShowCompletionDialog(false);
+        onCompleteAndContinue(description, notes);
+      }
+    : undefined;
+
   const handleConfirmInterrupt = () => {
     setShowInterruptDialog(false);
     onInterrupt(tr('用户主动中断', 'User interrupted'));
@@ -164,7 +175,9 @@ export function FocusMode({
       onCreateNewRule={exceptionRuleFlow.handleCreateNewRule}
       onRuleSelectionCancel={exceptionRuleFlow.handleRuleSelectionCancel}
       showCompletionDialog={showCompletionDialog}
+      remainingPlanUnitsForChain={remainingPlanUnitsForChain}
       onDirectComplete={handleDirectComplete}
+      onCompleteAndContinue={handleDirectCompleteAndContinue}
       onCompletionCancel={() => setShowCompletionDialog(false)}
       showInterruptDialog={showInterruptDialog}
       onCancelInterrupt={() => setShowInterruptDialog(false)}

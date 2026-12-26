@@ -47,7 +47,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   single input per task.
 - Updated session auto-completion limits to planned duration + 15 minutes for
   fixed-duration tasks and 2 hours for durationless tasks (aligned across
-  client and Supabase cloud settlement), with a Focus Mode grace-period hint.
+  client and Supabase cloud settlement via migration
+  `20261226000000_update_auto_completion_limits.sql`), with a Focus Mode
+  grace-period hint.
 - Added a "Complete & Next" button and `Cmd/Ctrl + Shift + Enter` shortcut in
   the task completion dialog to seamlessly start another round of the same task
   without leaving Focus Mode.

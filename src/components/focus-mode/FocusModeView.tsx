@@ -13,6 +13,7 @@ import { FocusSessionHeader } from './FocusSessionHeader';
 import { FocusTimerPanel } from './FocusTimerPanel';
 import { LongPressInterruptButton } from './LongPressInterruptButton';
 import { LayoutDashboard } from 'lucide-react';
+import { getAutoCompletionAt } from '../../hooks/domains/sessions/useSessionAutoCompletion';
 
 interface FocusModeViewProps {
   session: ActiveSession;
@@ -39,7 +40,9 @@ interface FocusModeViewProps {
   onCreateNewRule: (name: string, type: ExceptionRuleType) => void;
   onRuleSelectionCancel: () => void;
   showCompletionDialog: boolean;
+  remainingPlanUnitsForChain?: number;
   onDirectComplete: (description?: string, notes?: string) => void;
+  onCompleteAndContinue?: (description?: string, notes?: string) => void;
   onCompletionCancel: () => void;
   showInterruptDialog: boolean;
   onCancelInterrupt: () => void;
@@ -54,6 +57,16 @@ interface FocusModeViewProps {
 export function FocusModeView(props: FocusModeViewProps) {
   const { language, tr } = useI18n();
   const { session, chain } = props;
+  const remainingGraceMinutes =
+    props.hasTimeExpired && !props.isDurationless && !session.isPaused
+      ? Math.max(
+          1,
+          Math.ceil(
+            (getAutoCompletionAt(session, false).getTime() - Date.now()) /
+              60_000,
+          ),
+        )
+      : null;
 
   return (
     <main
@@ -104,6 +117,14 @@ export function FocusModeView(props: FocusModeViewProps) {
           onResumeNow={props.onResumeNow}
           onCancelAutoResume={props.onCancelAutoResume}
         />
+        {remainingGraceMinutes !== null && (
+          <p className="mt-4 text-center text-xs text-amber-700 dark:text-amber-300">
+            {tr(
+              `已超出设定时长，若未手动操作将在 ${remainingGraceMinutes} 分钟后自动完成`,
+              `Past planned time — will auto-complete in ${remainingGraceMinutes} min`,
+            )}
+          </p>
+        )}
       </div>
       {!session.isPaused && (
         <LongPressInterruptButton
@@ -122,7 +143,9 @@ export function FocusModeView(props: FocusModeViewProps) {
         onCreateNewRule={props.onCreateNewRule}
         onRuleSelectionCancel={props.onRuleSelectionCancel}
         showCompletionDialog={props.showCompletionDialog}
+        remainingPlanUnitsForChain={props.remainingPlanUnitsForChain}
         onDirectComplete={props.onDirectComplete}
+        onCompleteAndContinue={props.onCompleteAndContinue}
         onCompletionCancel={props.onCompletionCancel}
         showInterruptDialog={props.showInterruptDialog}
         onCancelInterrupt={props.onCancelInterrupt}
