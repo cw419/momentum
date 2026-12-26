@@ -1,8 +1,7 @@
-import { Flame } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { useI18n } from '../../../i18n';
 import { SettingSection } from '../../SettingSection';
 import type { ChainEditorFormModel } from '../hooks/useChainEditorForm';
-import { SacredSeatSettings } from './main-chain-settings/SacredSeatSettings';
 import { TaskDurationSettings } from './main-chain-settings/TaskDurationSettings';
 
 export function MainChainSettingsSection({
@@ -12,19 +11,18 @@ export function MainChainSettingsSection({
   form: ChainEditorFormModel;
   isActiveSession?: boolean;
 }) {
-  const { language, tr } = useI18n();
+  const { tr } = useI18n();
 
   return (
     <SettingSection
-      title={tr('主链设置', 'Main chain')}
-      icon={<Flame className="text-primary-500" size={20} />}
+      title={tr('计时设置', 'Timing settings')}
+      icon={<Clock className="text-primary-500" size={20} />}
       description={tr(
-        '配置主要任务的执行参数',
-        'Configure the main task execution settings',
+        '配置任务的专注时长或无固定时长模式',
+        'Configure focus duration or durationless mode',
       )}
     >
-      <div className="grid grid-cols-1 divide-y divide-gray-200 overflow-hidden rounded-2xl border border-gray-200 bg-white/90 shadow-sm dark:divide-slate-700 dark:border-slate-700 dark:bg-slate-800/80 md:grid-cols-2 md:divide-x md:divide-y-0">
-        <SacredSeatSettings form={form} language={language} tr={tr} />
+      <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white/90 shadow-sm dark:border-slate-700 dark:bg-slate-800/80">
         <TaskDurationSettings
           form={form}
           tr={tr}

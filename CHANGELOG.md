@@ -77,6 +77,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and prep-duration selection (`5/10/15/30 min`), and introduced a persistent
   top countdown bar with a high-visibility 30-second grace-period alert that
   auto-fails if not started in time.
+- Removed the Sacred Seat Trigger selector from the chain editor (renamed Main
+  Chain Settings to Timing Settings) so creating a chain only requires basic
+  info, duration, and description.
 
 ### Changed
 

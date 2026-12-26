@@ -183,15 +183,14 @@ export function useChainEditorForm({
       });
     }
 
-    if (!name.trim() || !trigger.trim() || !description.trim()) {
+    if (!name.trim() || !description.trim()) {
       return;
     }
 
     const resolvedTrigger =
-      trigger === CUSTOM_TRIGGER_VALUE ? customTrigger.trim() : trigger;
-    if (!resolvedTrigger) {
-      return;
-    }
+      (trigger === CUSTOM_TRIGGER_VALUE
+        ? customTrigger.trim()
+        : trigger.trim()) || '开始任务';
 
     let finalDuration = duration;
     if (isDurationless) {

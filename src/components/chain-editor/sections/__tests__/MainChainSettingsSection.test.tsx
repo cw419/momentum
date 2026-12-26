@@ -32,8 +32,7 @@ function createForm(overrides: Record<string, unknown> = {}) {
 }
 
 describe('MainChainSettingsSection', () => {
-  it('shows custom trigger input and updates custom trigger text', async () => {
-    const user = userEvent.setup();
+  it('hides sacred seat trigger settings and focuses on timing settings', () => {
     const form = createForm({
       trigger: CUSTOM_TRIGGER_VALUE,
       customTrigger: 'old trigger',
@@ -41,15 +40,10 @@ describe('MainChainSettingsSection', () => {
 
     render(<MainChainSettingsSection form={form} />);
 
-    const customInput = screen.getByPlaceholderText(
-      'Enter your custom trigger',
-    );
-    expect(customInput).toBeInTheDocument();
-
-    await user.clear(customInput);
-    await user.type(customInput, 'new trigger');
-
-    expect(form.setCustomTrigger).toHaveBeenCalled();
+    expect(
+      screen.queryByPlaceholderText('Enter your custom trigger'),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Timing settings')).toBeInTheDocument();
   });
 
   it('switches to custom duration and sets default duration value', async () => {
@@ -78,9 +72,9 @@ describe('MainChainSettingsSection', () => {
       'task-duration',
     ) as HTMLSelectElement;
 
-    expect(Array.from(durationSelect.options, (option) => option.value)).toEqual(
-      ['15', '30', '50', 'custom'],
-    );
+    expect(
+      Array.from(durationSelect.options, (option) => option.value),
+    ).toEqual(['15', '30', '50', 'custom']);
   });
 
   it('toggles durationless mode and clears minimum duration', async () => {
