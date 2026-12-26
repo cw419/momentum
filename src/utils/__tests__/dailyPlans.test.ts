@@ -61,17 +61,19 @@ describe('dailyPlans', () => {
     ]);
   });
 
-  it('updates and clears per-unit optional daily notes independently', () => {
+  it('syncs daily note across all pending units of a chain and inherits on new units', () => {
     const plan = addPlanUnits(createTodayPlan(), 'A', 2);
     const firstId = plan.items[0]!.id;
-    const secondId = plan.items[1]!.id;
 
     const withNote = updatePlanItemNote(plan, firstId, '  读 Attention 论文  ');
     expect(withNote.items[0]!.note).toBe('读 Attention 论文');
-    expect(withNote.items[1]!.note).toBeUndefined();
+    expect(withNote.items[1]!.note).toBe('读 Attention 论文');
 
-    const cleared = updatePlanItemNote(withNote, firstId, '   ');
-    expect(cleared.items[0]!.note).toBeUndefined();
+    const withThird = addPlanUnits(withNote, 'A', 1);
+    expect(withThird.items[2]!.note).toBe('读 Attention 论文');
+
+    const cleared = updatePlanItemNote(withThird, firstId, '   ');
+    expect(cleared.items.every((item) => item.note === undefined)).toBe(true);
   });
 
   it('removes a specific pending plan item by id without removing completed items', () => {

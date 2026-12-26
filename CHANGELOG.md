@@ -41,6 +41,10 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   chain's long-term description.
 - Added Netlify Staging/Preview isolation (`netlify.toml` deploy contexts,
   `VITE_APP_ENV`, and a top Staging banner + `[TEST]` title prefix).
+- Fixed early-completed fixed-duration sessions to record actual elapsed focus
+  minutes instead of the full planned duration, simplified the check-in panel
+  title to Focus Overview, and unified multi-unit daily plan notes into a
+  single input per task.
 
 ### Changed
 

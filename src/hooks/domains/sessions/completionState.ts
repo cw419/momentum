@@ -14,8 +14,21 @@ type ActiveSession = NonNullable<AppState['activeSession']>;
 export function computeActualDuration(
   activeSession: ActiveSession,
   chain: Chain,
+  completedAt: Date = new Date(),
 ): number {
-  if (!chain.isDurationless) return activeSession.duration;
+  if (!chain.isDurationless) {
+    const activePauseMs =
+      activeSession.isPaused && activeSession.pausedAt
+        ? Math.max(0, completedAt.getTime() - activeSession.pausedAt.getTime())
+        : 0;
+    const totalPausedMs =
+      Math.max(0, activeSession.totalPausedTime ?? 0) + activePauseMs;
+    const elapsedMs =
+      completedAt.getTime() - activeSession.startedAt.getTime() - totalPausedMs;
+    if (elapsedMs <= 0) return 0;
+    const elapsedMinutes = Math.max(1, Math.ceil(elapsedMs / 60_000));
+    return Math.min(activeSession.duration, elapsedMinutes);
+  }
 
   const sessionId = `${activeSession.chainId}_${activeSession.startedAt.getTime()}`;
   const elapsedSeconds = forwardTimerManager.stopTimer(sessionId);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Minus, Play, Plus, StickyNote, Sun, X } from 'lucide-react';
+import { Clock, Minus, Play, Plus, StickyNote, Sun } from 'lucide-react';
 import type {
   Chain,
   CompletionHistory,
@@ -32,21 +32,15 @@ function localDate() {
 
 interface PlanItemNoteInputProps {
   item: DailyPlanItem;
-  index?: number;
   chainName: string;
   onSaveNote?: (itemId: string, note: string) => Promise<void>;
-  onStart?: () => void;
-  onRemove?: () => void;
   tr: (zh: string, en: string) => string;
 }
 
 function PlanItemNoteInput({
   item,
-  index,
   chainName,
   onSaveNote,
-  onStart,
-  onRemove,
   tr,
 }: PlanItemNoteInputProps) {
   const [draft, setDraft] = useState(item.note ?? '');
@@ -64,24 +58,6 @@ function PlanItemNoteInput({
 
   return (
     <div className="flex items-center gap-1.5 rounded-xl bg-amber-50/70 px-2.5 py-1.5 dark:bg-slate-900/60">
-      {onStart && (
-        <button
-          type="button"
-          onClick={onStart}
-          aria-label={tr(
-            `开启 ${chainName} #${(index ?? 0) + 1}`,
-            `Start ${chainName} #${(index ?? 0) + 1}`,
-          )}
-          className="shrink-0 rounded-md p-1 text-primary-600 hover:bg-primary-50 dark:text-primary-400 dark:hover:bg-slate-800"
-        >
-          <Play size={13} />
-        </button>
-      )}
-      {index !== undefined && (
-        <span className="shrink-0 text-xs font-medium text-amber-700/80 dark:text-amber-300/80">
-          #{index + 1}
-        </span>
-      )}
       <StickyNote
         size={13}
         className="shrink-0 text-amber-600/70 dark:text-amber-400/70"
@@ -107,19 +83,6 @@ function PlanItemNoteInput({
         )}
         className="min-w-0 flex-1 bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-slate-200 dark:placeholder:text-slate-500"
       />
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={tr(
-            `移除 ${chainName} #${(index ?? 0) + 1}`,
-            `Remove ${chainName} #${(index ?? 0) + 1}`,
-          )}
-          className="shrink-0 rounded-md p-0.5 text-gray-400 hover:bg-gray-200/70 hover:text-gray-700 dark:hover:bg-slate-700 dark:hover:text-slate-200"
-        >
-          <X size={13} />
-        </button>
-      )}
     </div>
   );
 }
@@ -133,7 +96,7 @@ export function TodayPlanSection({
   onSelectTimelineDate,
   onAddUnits,
   onRemoveUnits,
-  onRemovePlanItem,
+  onRemovePlanItem: _onRemovePlanItem,
   onUpdatePlanItemNote,
   onCreateChainForToday,
   onStartItem,
@@ -232,33 +195,12 @@ export function TodayPlanSection({
                   </button>
                 </div>
 
-                {items.length === 1 ? (
-                  <PlanItemNoteInput
-                    item={firstItem}
-                    chainName={chain.name}
-                    onSaveNote={onUpdatePlanItemNote}
-                    tr={tr}
-                  />
-                ) : (
-                  <div className="space-y-1.5">
-                    {items.map((item, idx) => (
-                      <PlanItemNoteInput
-                        key={item.id}
-                        item={item}
-                        index={idx}
-                        chainName={chain.name}
-                        onSaveNote={onUpdatePlanItemNote}
-                        onStart={() => void onStartItem(chainId, item.id)}
-                        onRemove={
-                          onRemovePlanItem
-                            ? () => void onRemovePlanItem(item.id)
-                            : undefined
-                        }
-                        tr={tr}
-                      />
-                    ))}
-                  </div>
-                )}
+                <PlanItemNoteInput
+                  item={firstItem}
+                  chainName={chain.name}
+                  onSaveNote={onUpdatePlanItemNote}
+                  tr={tr}
+                />
               </div>
             );
           })}

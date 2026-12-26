@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createUnitChain } from '../../../../test/factories';
 import {
+  computeActualDuration,
   updateChainsForFailure,
   updateChainsForSuccess,
 } from '../completionState';
@@ -33,5 +34,58 @@ describe('completionState', () => {
       currentStreak: 0,
       totalFailures: 2,
     });
+  });
+
+  it('computes actual elapsed minutes for early-completed fixed-duration tasks', () => {
+    const chain = createUnitChain({ id: 'chain-1', duration: 50 });
+    const startedAt = new Date('2026-12-25T14:00:00Z');
+    const completedAt = new Date('2026-12-25T14:01:00Z');
+
+    expect(
+      computeActualDuration(
+        {
+          chainId: 'chain-1',
+          startedAt,
+          duration: 50,
+          isPaused: false,
+          totalPausedTime: 0,
+        },
+        chain,
+        completedAt,
+      ),
+    ).toBe(1);
+  });
+
+  it('subtracts paused time and caps fixed-duration completion at planned duration', () => {
+    const chain = createUnitChain({ id: 'chain-1', duration: 50 });
+    const startedAt = new Date('2026-12-25T14:00:00Z');
+
+    expect(
+      computeActualDuration(
+        {
+          chainId: 'chain-1',
+          startedAt,
+          duration: 50,
+          isPaused: false,
+          totalPausedTime: 10 * 60_000,
+        },
+        chain,
+        new Date('2026-12-25T14:25:00Z'),
+      ),
+    ).toBe(15);
+
+    expect(
+      computeActualDuration(
+        {
+          chainId: 'chain-1',
+          startedAt,
+          duration: 50,
+          isPaused: false,
+          totalPausedTime: 0,
+        },
+        chain,
+        new Date('2026-12-25T15:30:00Z'),
+      ),
+    ).toBe(50);
   });
 });

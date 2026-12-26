@@ -247,7 +247,7 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
             className="mr-2 h-5 w-5 text-primary-500"
             aria-hidden="true"
           />
-          {tr('每日签到与专注节奏', 'Daily Check-in & Focus Rhythm')}
+          {tr('专注概览', 'Focus Overview')}
           {isCollapsed ? (
             <ChevronDown
               className="ml-2 h-5 w-5 text-gray-500"

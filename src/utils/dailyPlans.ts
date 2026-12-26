@@ -61,12 +61,17 @@ export function addPlanUnits(
   count: number,
   now: Date = new Date(),
 ): DailyPlan {
+  const existingNote = plan.items.find(
+    (item) =>
+      item.chainId === chainId && item.status === 'pending' && item.note,
+  )?.note;
   const units = Array.from({ length: Math.max(0, Math.floor(count)) }, () => ({
     id: crypto.randomUUID(),
     dailyPlanId: plan.id,
     chainId,
     status: 'pending' as const,
     createdAt: now,
+    ...(existingNote ? { note: existingNote } : {}),
   }));
   return { ...plan, items: [...plan.items, ...units] };
 }
@@ -139,11 +144,16 @@ export function updatePlanItemNote(
   note: string,
 ): DailyPlan {
   const trimmed = note.trim();
+  const nextNote = trimmed.length > 0 ? trimmed : undefined;
+  const targetItem = plan.items.find((item) => item.id === itemId);
+  if (!targetItem) return plan;
+
   return {
     ...plan,
     items: plan.items.map((item) =>
-      item.id === itemId
-        ? { ...item, note: trimmed.length > 0 ? trimmed : undefined }
+      item.id === itemId ||
+      (item.chainId === targetItem.chainId && item.status === 'pending')
+        ? { ...item, note: nextNote }
         : item,
     ),
   };

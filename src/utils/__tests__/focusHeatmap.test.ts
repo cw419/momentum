@@ -98,4 +98,19 @@ describe('focusHeatmap', () => {
     expect(data.summary.weekDeltaMinutes).toBe(50);
     expect(data.summary.activeDaysLast30).toBe(3);
   });
+
+  it('clamps legacy early-completion records by startedAt-to-completedAt span', () => {
+    const today = new Date(2026, 11, 25, 15, 0, 0);
+    const history: CompletionHistory[] = [
+      makeRecord({
+        startedAt: new Date(2026, 11, 25, 14, 0, 0),
+        completedAt: new Date(2026, 11, 25, 14, 1, 0),
+        duration: 50,
+        actualDuration: 50,
+      }),
+    ];
+
+    const data = buildFocusHeatmapData(history, { weeks: 1, today });
+    expect(data.summary.todayMinutes).toBe(1);
+  });
 });

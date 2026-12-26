@@ -69,6 +69,26 @@ export function formatFocusMinutes(minutes: number): string {
   return remaining === 0 ? `${hours}h` : `${hours}h ${remaining}m`;
 }
 
+function resolveRecordMinutes(
+  record: CompletionHistory,
+  completedAt: Date,
+): number {
+  const rawDuration = record.actualDuration ?? record.duration ?? 0;
+  let minutes = Math.max(0, Math.round(rawDuration));
+  if (record.startedAt) {
+    const startedAt =
+      record.startedAt instanceof Date
+        ? record.startedAt
+        : new Date(record.startedAt);
+    const spanMs = completedAt.getTime() - startedAt.getTime();
+    if (!Number.isNaN(startedAt.getTime()) && spanMs > 0) {
+      const spanMinutes = Math.max(1, Math.ceil(spanMs / 60_000));
+      minutes = Math.min(minutes, spanMinutes);
+    }
+  }
+  return minutes;
+}
+
 function aggregateDailyBuckets(
   history: CompletionHistory[],
 ): Map<string, DayBucket> {
@@ -81,8 +101,7 @@ function aggregateDailyBuckets(
         : new Date(record.completedAt);
     if (Number.isNaN(completedAt.getTime())) continue;
 
-    const rawDuration = record.actualDuration ?? record.duration ?? 0;
-    const minutes = Math.max(0, Math.round(rawDuration));
+    const minutes = resolveRecordMinutes(record, completedAt);
     const key = formatLocalDateKey(completedAt);
     const current = buckets.get(key) ?? { minutes: 0, completedCount: 0 };
     buckets.set(key, {

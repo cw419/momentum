@@ -122,9 +122,9 @@ describe('FocusRhythmPanel', () => {
 });
 
 describe('TodayPlanSection duration and daily note', () => {
-  it('displays task duration and saves per-unit daily note on blur', () => {
+  it('displays task duration, single note input for multiple units, and saves note on blur', () => {
     const onUpdatePlanItemNote = vi.fn().mockResolvedValue(undefined);
-    const plan = addPlanUnits(createTodayPlan(), 'chain-paper', 1);
+    const plan = addPlanUnits(createTodayPlan(), 'chain-paper', 2);
     const itemId = plan.items[0]!.id;
 
     render(
@@ -144,9 +144,12 @@ describe('TodayPlanSection duration and daily note', () => {
 
     expect(screen.getAllByText('50min').length).toBeGreaterThanOrEqual(1);
 
-    const noteInput = screen.getByLabelText('论文积累 今日备注');
-    fireEvent.change(noteInput, { target: { value: '读 Attention 论文' } });
-    fireEvent.blur(noteInput);
+    const noteInputs = screen.getAllByLabelText('论文积累 今日备注');
+    expect(noteInputs).toHaveLength(1);
+    fireEvent.change(noteInputs[0]!, {
+      target: { value: '读 Attention 论文' },
+    });
+    fireEvent.blur(noteInputs[0]!);
 
     expect(onUpdatePlanItemNote).toHaveBeenCalledWith(
       itemId,

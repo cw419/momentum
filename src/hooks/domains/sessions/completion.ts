@@ -181,10 +181,10 @@ export function createCompletionHandlers({
     );
     if (!chain) return;
 
-    const actualDuration =
-      overrides?.actualDuration ?? computeActualDuration(activeSession, chain);
-
     const completedAt = overrides?.completedAt ?? new Date();
+    const actualDuration =
+      overrides?.actualDuration ??
+      computeActualDuration(activeSession, chain, completedAt);
     const newStreak = chain.currentStreak + 1;
     notifyTaskCompleted(chain.name, newStreak);
 

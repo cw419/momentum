@@ -31,17 +31,13 @@ interface MorningPlanCheckinModalProps {
 
 function ModalNoteInput({
   item,
-  index,
   chainName,
   onSaveNote,
-  onRemove,
   tr,
 }: {
   item: DailyPlanItem;
-  index?: number;
   chainName: string;
   onSaveNote?: (itemId: string, note: string) => Promise<void>;
-  onRemove?: () => void;
   tr: TranslateFn;
 }) {
   const [draft, setDraft] = useState(item.note ?? '');
@@ -59,11 +55,6 @@ function ModalNoteInput({
 
   return (
     <div className="flex items-center gap-1.5 rounded-lg bg-amber-50/80 px-2.5 py-1.5 dark:bg-slate-900/70">
-      {index !== undefined && (
-        <span className="shrink-0 text-xs font-medium text-amber-700/80 dark:text-amber-300/80">
-          #{index + 1}
-        </span>
-      )}
       <StickyNote
         size={13}
         className="shrink-0 text-amber-600/70 dark:text-amber-400/70"
@@ -87,16 +78,6 @@ function ModalNoteInput({
         )}
         className="min-w-0 flex-1 bg-transparent text-xs text-gray-800 placeholder:text-gray-400 focus:outline-none dark:text-slate-100 dark:placeholder:text-slate-500"
       />
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={tr('移除此单元', 'Remove this unit')}
-          className="shrink-0 rounded p-0.5 text-gray-400 hover:bg-gray-200/70 hover:text-gray-700 dark:hover:bg-slate-700"
-        >
-          <X size={13} />
-        </button>
-      )}
     </div>
   );
 }
@@ -108,7 +89,7 @@ export function MorningPlanCheckinModal({
   chains,
   onAddPlanUnits,
   onRemovePlanUnits,
-  onRemovePlanItem,
+  onRemovePlanItem: _onRemovePlanItem,
   onUpdatePlanItemNote,
   onCreateChainForToday,
   onConfirmCheckin,
@@ -238,32 +219,12 @@ export function MorningPlanCheckinModal({
                       </div>
                     </div>
 
-                    {items.length === 1 ? (
-                      <ModalNoteInput
-                        item={items[0]!}
-                        chainName={chain.name}
-                        onSaveNote={onUpdatePlanItemNote}
-                        tr={tr}
-                      />
-                    ) : (
-                      <div className="space-y-1.5">
-                        {items.map((item, idx) => (
-                          <ModalNoteInput
-                            key={item.id}
-                            item={item}
-                            index={idx}
-                            chainName={chain.name}
-                            onSaveNote={onUpdatePlanItemNote}
-                            onRemove={
-                              onRemovePlanItem
-                                ? () => void onRemovePlanItem(item.id)
-                                : undefined
-                            }
-                            tr={tr}
-                          />
-                        ))}
-                      </div>
-                    )}
+                    <ModalNoteInput
+                      item={items[0]!}
+                      chainName={chain.name}
+                      onSaveNote={onUpdatePlanItemNote}
+                      tr={tr}
+                    />
                   </div>
                 );
               })}
