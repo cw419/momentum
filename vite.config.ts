@@ -4,7 +4,46 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 const isTauri = !!process.env.TAURI_ENV_PLATFORM;
-const isStagingBuild = process.env.VITE_APP_ENV === 'staging';
+const netlifyContext = process.env.CONTEXT;
+const isStagingBuild =
+  process.env.VITE_APP_ENV === 'staging' ||
+  netlifyContext === 'branch-deploy' ||
+  netlifyContext === 'deploy-preview';
+
+function stagingServiceWorkerKillSwitch() {
+  const selfDestructSw = `self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((clients) => { clients.forEach((client) => client.navigate(client.url)); })
+  );
+});
+`;
+  return {
+    name: 'staging-sw-kill-switch',
+    generateBundle(this: {
+      emitFile: (file: {
+        type: 'asset';
+        fileName: string;
+        source: string;
+      }) => void;
+    }) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: selfDestructSw,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'registerSW.js',
+        source: '',
+      });
+    },
+  };
+}
 
 // 自定义插件：性能优化（预连接 + 首屏样式）
 function performanceOptimizations() {
@@ -37,9 +76,17 @@ function performanceOptimizations() {
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  ...(isStagingBuild
+    ? {
+        define: {
+          'import.meta.env.VITE_APP_ENV': JSON.stringify('staging'),
+        },
+      }
+    : {}),
   plugins: [
     performanceOptimizations(),
     react(),
+    ...(isStagingBuild ? [stagingServiceWorkerKillSwitch()] : []),
     // Tauri 及 Staging 测试构建时禁用 PWA（避免 Tauri 冲突或测试网址被 Service Worker 缓存旧版本）
     ...(!isTauri && !isStagingBuild
       ? [

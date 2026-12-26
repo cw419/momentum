@@ -1,16 +1,18 @@
 import { createClient, type User } from '@supabase/supabase-js';
-import { isSupabaseConfigured } from '../utils/supabaseConfig';
+import {
+  isSupabaseConfigured,
+  resolvedSupabaseAnonKey,
+  resolvedSupabaseUrl,
+} from '../utils/supabaseConfig';
 import { Database } from './database.types';
 import { logger } from '../utils/logger';
 import { toError } from '../utils/errorMessage';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
 // 检查环境变量是否存在，如果不存在则创建一个模拟客户端
-export const supabase = isSupabaseConfigured
-  ? createClient<Database>(supabaseUrl, supabaseAnonKey)
-  : null;
+export const supabase =
+  isSupabaseConfigured && resolvedSupabaseUrl && resolvedSupabaseAnonKey
+    ? createClient<Database>(resolvedSupabaseUrl, resolvedSupabaseAnonKey)
+    : null;
 
 interface AuthenticationResult {
   user: User | null;

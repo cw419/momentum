@@ -43,6 +43,20 @@
 
         root.classList.toggle('dark', isDark);
         root.style.colorScheme = isDark ? 'dark' : 'light';
+
+        if (
+          location.hostname.includes('--') &&
+          location.hostname.endsWith('.netlify.app')
+        ) {
+          if (!document.title.startsWith('[TEST] ')) {
+            document.title = '[TEST] ' + document.title;
+          }
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker
+              .getRegistrations()
+              .then((regs) => regs.forEach((reg) => reg.unregister()));
+          }
+        }
       })();
     </script>
   </head>

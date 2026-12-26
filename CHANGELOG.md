@@ -62,6 +62,10 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added Netlify preview hostname fallback detection (`*--*.netlify.app`) for
   staging mode and restored automatic stale Service Worker unregistration on
   staging builds.
+- Added automatic Netlify `CONTEXT` (`branch-deploy` / `deploy-preview`)
+  staging detection, a self-destructing `sw.js` kill-switch to evict stuck
+  legacy Workbox caches on staging domains, and zero-config automatic routing
+  to the dedicated Staging Supabase database.
 - Disabled PWA Service Worker generation in staging builds and auto-unregistered
   stale Service Workers on staging pages so the fixed Netlify branch URL always
   reflects the latest deploy.
