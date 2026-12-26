@@ -8,13 +8,20 @@ export const isProd = mode === 'production';
 
 export const isTest = mode === 'test';
 
+const isNetlifyPreviewHost =
+  typeof window !== 'undefined' &&
+  window.location.hostname.includes('--') &&
+  window.location.hostname.endsWith('.netlify.app');
+
 export const appEnv: 'production' | 'staging' | 'development' | 'test' =
-  configuredAppEnv === 'staging' || configuredAppEnv === 'production'
-    ? configuredAppEnv
-    : isDev
-      ? 'development'
-      : isTest
-        ? 'test'
-        : 'production';
+  configuredAppEnv === 'staging' || isNetlifyPreviewHost
+    ? 'staging'
+    : configuredAppEnv === 'production'
+      ? 'production'
+      : isDev
+        ? 'development'
+        : isTest
+          ? 'test'
+          : 'production';
 
 export const isStaging = appEnv === 'staging';

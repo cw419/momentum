@@ -59,6 +59,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Added dedicated Staging Supabase database support (`xnrfoprxgxdkkpjjautp`),
   showing the active database ref in the Staging badge and blocking accidental
   Staging-to-Production database connections.
+- Added Netlify preview hostname fallback detection (`*--*.netlify.app`) for
+  staging mode and restored automatic stale Service Worker unregistration on
+  staging builds.
 - Disabled PWA Service Worker generation in staging builds and auto-unregistered
   stale Service Workers on staging pages so the fixed Netlify branch URL always
   reflects the latest deploy.
