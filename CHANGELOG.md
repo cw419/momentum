@@ -56,6 +56,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Fixed a browser freeze when clicking Early Completion / Pause caused by
   unmemoized callbacks in `useLayoutStability` triggering an infinite
   `loadRules` re-render loop in `RuleSelectionDialog`.
+- Added dedicated Staging Supabase database support (`xnrfoprxgxdkkpjjautp`),
+  showing the active database ref in the Staging badge and blocking accidental
+  Staging-to-Production database connections.
 - Disabled PWA Service Worker generation in staging builds and auto-unregistered
   stale Service Workers on staging pages so the fixed Netlify branch URL always
   reflects the latest deploy.
