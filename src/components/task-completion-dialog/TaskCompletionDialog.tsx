@@ -1,6 +1,5 @@
 import React from 'react';
 import { useI18n } from '../../i18n';
-import { NotesSection } from './components/NotesSection';
 import { TaskCompletionDialogFooter } from './components/TaskCompletionDialogFooter';
 import { TaskCompletionDialogHeader } from './components/TaskCompletionDialogHeader';
 import { TaskDescriptionSection } from './components/TaskDescriptionSection';
@@ -12,6 +11,7 @@ interface TaskCompletionDialogProps {
   chainName: string;
   chainId: string;
   isDurationless?: boolean;
+  initialDescription?: string;
   remainingPlanUnitsForChain?: number;
   onComplete: (description: string, notes?: string) => void;
   onCompleteAndContinue?: (description: string, notes?: string) => void;
@@ -23,6 +23,7 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
   chainName,
   chainId,
   isDurationless = false,
+  initialDescription = '',
   remainingPlanUnitsForChain = 0,
   onComplete,
   onCompleteAndContinue,
@@ -33,33 +34,26 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
   const {
     description,
     setDescription,
-    notes,
-    setNotes,
-    isNotesVisible,
     recentDescriptions,
     showQuickFill,
     descriptionInputRef,
-    notesTextareaRef,
     handleSubmit,
     handleSubmitAndContinue,
     handleCancel,
-    showNotes,
     toggleQuickFill,
     handleQuickFill,
     handleDescriptionKeyDown,
-    handleNotesKeyDown,
   } = useTaskCompletionDialog({
     isOpen,
     chainId,
     isDurationless,
+    initialDescription,
     onComplete,
     onCompleteAndContinue,
     onCancel,
   });
 
   if (!isOpen) return null;
-
-  const disableComplete = isDurationless && !description.trim();
 
   return (
     <DialogShell
@@ -87,21 +81,11 @@ export const TaskCompletionDialog: React.FC<TaskCompletionDialogProps> = ({
           onToggleQuickFill={toggleQuickFill}
           onQuickFill={handleQuickFill}
         />
-
-        <NotesSection
-          tr={tr}
-          isVisible={isNotesVisible}
-          notes={notes}
-          onNotesChange={setNotes}
-          onNotesKeyDown={handleNotesKeyDown}
-          notesTextareaRef={notesTextareaRef}
-          onShowNotes={showNotes}
-        />
       </div>
 
       <TaskCompletionDialogFooter
         tr={tr}
-        disableComplete={disableComplete}
+        disableComplete={false}
         remainingPlanUnitsForChain={remainingPlanUnitsForChain}
         onCancel={handleCancel}
         onSubmit={handleSubmit}

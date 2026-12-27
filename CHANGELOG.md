@@ -97,6 +97,12 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   side-by-side Today's Plan + Completed Timeline workspace on wide screens,
   top-bar Global Booking trigger, and removal of the redundant "Today's picks"
   section.
+- Unified notes into a single zero-friction lifecycle: made chain description
+  optional, surfaced "Last progress" and an optional focus-goal input in the
+  start confirmation dialog, added an inline editable focus goal inside Focus
+  Mode that auto-prefills the single-field Task Completion dialog (removing the
+  redundant secondary notes field and durationless required block), and
+  highlighted concrete progress directly on the Completed Timeline.
 
 ### Changed
 

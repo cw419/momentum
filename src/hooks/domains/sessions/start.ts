@@ -20,6 +20,11 @@ import {
   clearBookedPlanItemId,
   recordBookingSuccess,
 } from '../../../utils/local-preferences/bookingPreferences';
+import {
+  consumePendingStartFocusNote,
+  getSessionFocusKey,
+  setSessionFocusNote,
+} from '../../../utils/local-preferences/sessionFocusNote';
 
 type Chain = AppState['chains'][number];
 type ScheduledSession = AppState['scheduledSessions'][number];
@@ -173,6 +178,16 @@ export function createStartChainHandler({
       bettingSessionId,
       dailyPlanItemId,
     });
+    const pendingFocusNote = consumePendingStartFocusNote(chain.id);
+    const planItemNote = dailyPlanItemId
+      ? currentState.dailyPlans
+          .flatMap((plan) => plan.items)
+          .find((item) => item.id === dailyPlanItemId)?.note
+      : undefined;
+    const initialFocusNote = (pendingFocusNote || planItemNote || '').trim();
+    if (initialFocusNote) {
+      setSessionFocusNote(getSessionFocusKey(activeSession), initialFocusNote);
+    }
     const updatedScheduledSessions = currentState.scheduledSessions.filter(
       (session) => session.chainId !== chain.id,
     );

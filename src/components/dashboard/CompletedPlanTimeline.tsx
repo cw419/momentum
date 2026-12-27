@@ -67,16 +67,18 @@ function renderEventContent(eventInfo: EventContentArg) {
     | undefined;
   const notes = eventInfo.event.extendedProps.notes as string | undefined;
 
+  const progressSummary = [description, notes].filter(Boolean).join(' · ');
+
   return (
     <div className="h-full min-w-0 overflow-hidden px-1 py-0.5 text-left leading-snug">
       <div className="truncate text-sm font-semibold">
-        {eventInfo.event.title}
+        {progressSummary
+          ? `${eventInfo.event.title} — ${progressSummary}`
+          : eventInfo.event.title}
       </div>
       <div className="truncate text-xs opacity-90">
         {eventInfo.timeText}
         {durationMinutes > 0 ? ` · ${durationMinutes} min` : ''}
-        {description ? ` · ${description}` : ''}
-        {notes ? ` · ${notes}` : ''}
       </div>
     </div>
   );

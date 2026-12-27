@@ -12,11 +12,11 @@ export function TaskDescriptionSection({ form }: TaskDescriptionSectionProps) {
 
   return (
     <SettingSection
-      title={tr('任务描述', 'Task description')}
+      title={tr('任务描述（可选）', 'Task description (optional)')}
       icon={<AlignLeft className="text-gray-500" size={20} />}
       description={tr(
-        '详细描述任务内容和目标',
-        'Describe what you will do and what success looks like',
+        '可选填写任务说明或长期目标，留空也能直接保存',
+        'Optional task notes or long-term goal; you can leave this blank',
       )}
     >
       <div className="bento-card animate-scale-in">
@@ -31,7 +31,6 @@ export function TaskDescriptionSection({ form }: TaskDescriptionSectionProps) {
           )}
           rows={4}
           className="w-full resize-none rounded-2xl border border-gray-200 bg-gray-50 px-6 py-4 font-chinese leading-relaxed text-gray-900 placeholder-gray-400 transition duration-300 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-100 dark:placeholder-slate-400"
-          required
         />
       </div>
     </SettingSection>

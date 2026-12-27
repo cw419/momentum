@@ -178,20 +178,18 @@ describe('useTaskCompletionDialog', () => {
     expect(storage.getCompletionHistory).toHaveBeenCalledTimes(2);
   });
 
-  it('blocks a blank durationless completion, then sanitizes and resets a valid submission', () => {
+  it('allows an optional blank durationless completion and sanitizes valid submissions', () => {
     const onComplete = vi.fn();
     const storage = createStorage();
     const { result } = renderDialogHook(storage, { onComplete });
 
     act(() => {
       result.current.setDescription('   ');
-      result.current.setNotes('not submitted');
     });
     act(() => result.current.handleSubmit());
 
-    expect(onComplete).not.toHaveBeenCalled();
-    expect(result.current.description).toBe('   ');
-    expect(result.current.notes).toBe('not submitted');
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith('', undefined);
 
     act(() => {
       result.current.setDescription('  <done/"\'>  ');
@@ -201,8 +199,8 @@ describe('useTaskCompletionDialog', () => {
     });
     act(() => result.current.handleSubmit());
 
-    expect(onComplete).toHaveBeenCalledTimes(1);
-    expect(onComplete).toHaveBeenCalledWith(
+    expect(onComplete).toHaveBeenCalledTimes(2);
+    expect(onComplete).toHaveBeenLastCalledWith(
       '&lt;done&#x2F;&quot;&#x27;&gt;',
       'note&#x2F;&#x27; &lt;&gt;',
     );

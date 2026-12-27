@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type {
   ActiveSession,
   Chain,
@@ -7,6 +7,12 @@ import type {
   SessionContext,
 } from '../../types';
 import { useStorage } from '../../storage/useStorage';
+import {
+  clearSessionFocusNote,
+  getSessionFocusKey,
+  getSessionFocusNote,
+  setSessionFocusNote,
+} from '../../utils/local-preferences/sessionFocusNote';
 import { useAutoResume } from './hooks/useAutoResume';
 import { useExceptionRuleFlow } from './hooks/useExceptionRuleFlow';
 import { useFocusTimers } from './hooks/useFocusTimers';
@@ -49,6 +55,19 @@ export function FocusMode({
 
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [showInterruptDialog, setShowInterruptDialog] = useState(false);
+  const sessionFocusKey = getSessionFocusKey(session);
+  const [focusNote, setFocusNote] = useState(() =>
+    getSessionFocusNote(sessionFocusKey),
+  );
+
+  useEffect(() => {
+    setFocusNote(getSessionFocusNote(sessionFocusKey));
+  }, [sessionFocusKey]);
+
+  const handleFocusNoteChange = (nextNote: string) => {
+    setFocusNote(nextNote);
+    setSessionFocusNote(sessionFocusKey, nextNote);
+  };
 
   const {
     autoResumeAt,
@@ -129,18 +148,21 @@ export function FocusMode({
 
   const handleDirectComplete = (description?: string, notes?: string) => {
     setShowCompletionDialog(false);
+    clearSessionFocusNote(sessionFocusKey);
     onComplete(description, notes);
   };
 
   const handleDirectCompleteAndContinue = onCompleteAndContinue
     ? (description?: string, notes?: string) => {
         setShowCompletionDialog(false);
+        clearSessionFocusNote(sessionFocusKey);
         onCompleteAndContinue(description, notes);
       }
     : undefined;
 
   const handleConfirmInterrupt = () => {
     setShowInterruptDialog(false);
+    clearSessionFocusNote(sessionFocusKey);
     onInterrupt(tr('用户主动中断', 'User interrupted'));
   };
 
@@ -175,6 +197,8 @@ export function FocusMode({
       onCreateNewRule={exceptionRuleFlow.handleCreateNewRule}
       onRuleSelectionCancel={exceptionRuleFlow.handleRuleSelectionCancel}
       showCompletionDialog={showCompletionDialog}
+      focusNote={focusNote}
+      onFocusNoteChange={handleFocusNoteChange}
       remainingPlanUnitsForChain={remainingPlanUnitsForChain}
       onDirectComplete={handleDirectComplete}
       onCompleteAndContinue={handleDirectCompleteAndContinue}

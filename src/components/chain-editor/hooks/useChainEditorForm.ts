@@ -183,7 +183,7 @@ export function useChainEditorForm({
       });
     }
 
-    if (!name.trim() || !description.trim()) {
+    if (!name.trim()) {
       return;
     }
 

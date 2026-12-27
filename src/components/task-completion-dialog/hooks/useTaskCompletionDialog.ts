@@ -7,6 +7,7 @@ export function useTaskCompletionDialog(params: {
   isOpen: boolean;
   chainId: string;
   isDurationless: boolean;
+  initialDescription?: string;
   onComplete: (description: string, notes?: string) => void;
   onCompleteAndContinue?: (description: string, notes?: string) => void;
   onCancel: () => void;
@@ -14,13 +15,13 @@ export function useTaskCompletionDialog(params: {
   const {
     isOpen,
     chainId,
-    isDurationless,
+    initialDescription = '',
     onComplete,
     onCompleteAndContinue,
     onCancel,
   } = params;
 
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initialDescription);
   const [notes, setNotes] = useState('');
   const [isNotesVisible, setIsNotesVisible] = useState(false);
   const [recentDescriptionsState, setRecentDescriptionsState] = useState<{
@@ -33,6 +34,12 @@ export function useTaskCompletionDialog(params: {
   const notesTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   const storage = useStorage();
+
+  useEffect(() => {
+    if (isOpen && initialDescription) {
+      setDescription((prev) => (prev.trim() ? prev : initialDescription));
+    }
+  }, [isOpen, initialDescription]);
 
   useEffect(() => {
     if (!isOpen || !chainId) return;
@@ -106,43 +113,22 @@ export function useTaskCompletionDialog(params: {
   }, []);
 
   const handleSubmit = useCallback(() => {
-    if (isDurationless && !description.trim()) {
-      return;
-    }
-
     const sanitizedDescription = sanitizeInput(description);
     const sanitizedNotes = notes.trim() ? sanitizeInput(notes) : undefined;
 
     onComplete(sanitizedDescription || '', sanitizedNotes);
     resetForm();
-  }, [
-    description,
-    isDurationless,
-    notes,
-    onComplete,
-    resetForm,
-    sanitizeInput,
-  ]);
+  }, [description, notes, onComplete, resetForm, sanitizeInput]);
 
   const handleSubmitAndContinue = useCallback(() => {
     if (!onCompleteAndContinue) return;
-    if (isDurationless && !description.trim()) {
-      return;
-    }
 
     const sanitizedDescription = sanitizeInput(description);
     const sanitizedNotes = notes.trim() ? sanitizeInput(notes) : undefined;
 
     onCompleteAndContinue(sanitizedDescription || '', sanitizedNotes);
     resetForm();
-  }, [
-    description,
-    isDurationless,
-    notes,
-    onCompleteAndContinue,
-    resetForm,
-    sanitizeInput,
-  ]);
+  }, [description, notes, onCompleteAndContinue, resetForm, sanitizeInput]);
 
   useEffect(() => {
     if (!isOpen || !onCompleteAndContinue) return undefined;

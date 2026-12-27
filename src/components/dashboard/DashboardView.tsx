@@ -5,6 +5,10 @@ import {
   getGlobalBookingStats,
   subscribeGlobalBookingStats,
 } from '../../utils/local-preferences/bookingPreferences';
+import {
+  getLastCompletionNote,
+  setPendingStartFocusNote,
+} from '../../utils/local-preferences/sessionFocusNote';
 import { GlobalBookingModal } from '../booking/GlobalBookingModal';
 import { ChainCardSkeleton } from './ChainCardSkeleton';
 import { DashboardChainsSection } from './DashboardChainsSection';
@@ -150,6 +154,7 @@ export function DashboardView({
     chainId: string;
     planItemId?: string;
   } | null>(null);
+  const [pendingFocusNote, setPendingFocusNote] = useState('');
   const pendingChain = pendingStart
     ? chains.find((chain) => chain.id === pendingStart.chainId)
     : null;
@@ -158,11 +163,31 @@ export function DashboardView({
         .flatMap((plan) => plan.items)
         .find((item) => item.id === pendingStart.planItemId)
     : undefined;
+  const pendingLastProgress = pendingChain
+    ? getLastCompletionNote(history, pendingChain.id)
+    : undefined;
+
+  useEffect(() => {
+    if (pendingStart) {
+      setPendingFocusNote(pendingPlanItem?.note ?? '');
+    } else {
+      setPendingFocusNote('');
+    }
+  }, [pendingStart, pendingPlanItem?.note]);
 
   const confirmStart = () => {
     if (!pendingStart) return;
     const request = pendingStart;
+    const trimmedNote = pendingFocusNote.trim();
     setPendingStart(null);
+    setPendingStartFocusNote(request.chainId, trimmedNote);
+    if (
+      request.planItemId &&
+      onUpdatePlanItemNote &&
+      trimmedNote !== (pendingPlanItem?.note ?? '').trim()
+    ) {
+      void onUpdatePlanItemNote(request.planItemId, trimmedNote);
+    }
     if (request.planItemId) {
       void onStartPlanItem(request.chainId, request.planItemId);
       return;
@@ -328,16 +353,40 @@ export function DashboardView({
               {pendingChain.name}
             </span>
           </p>
-          {pendingPlanItem?.note && (
-            <p className="mt-2 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              {tr('今日备注：', "Today's note: ")}
-              {pendingPlanItem.note}
+          {pendingLastProgress && (
+            <p className="mt-3 rounded-xl border border-[#E5E2DA] bg-[#F3F1EC] px-3 py-2 text-xs text-stone-600 dark:border-[#33312D] dark:bg-[#22211E] dark:text-stone-300">
+              <span className="font-semibold text-stone-700 dark:text-stone-200">
+                {tr('上次推进：', 'Last progress: ')}
+              </span>
+              {pendingLastProgress}
             </p>
           )}
-          <p className="mt-2 text-sm text-gray-500 dark:text-slate-400">
+          <div className="mt-3">
+            <input
+              type="text"
+              value={pendingFocusNote}
+              onChange={(event) => setPendingFocusNote(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  confirmStart();
+                }
+              }}
+              aria-label={tr(
+                '本轮具体目标（可选）',
+                'Session focus (optional)',
+              )}
+              placeholder={tr(
+                '本轮具体推进什么？（可选，直接回车开始）',
+                'What will you focus on? (optional, Enter to start)',
+              )}
+              className="w-full rounded-xl border border-[#DCD8CF] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:border-indigo-400 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+            />
+          </div>
+          <p className="mt-2.5 text-xs text-gray-500 dark:text-slate-400">
             {tr(
-              '确认后将进入该任务的专注流程。',
-              'Confirming opens this task’s focus session.',
+              '写下的目标会在专注中显示，并在完成时自动预填，也可在专注过程中随时补充。',
+              'Shown during focus and pre-filled on completion. You can also edit it anytime while focusing.',
             )}
           </p>
           <div className="mt-6 flex justify-end gap-3">

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type {
   ActiveSession,
   Chain,
@@ -12,7 +13,7 @@ import { FocusModeDialogs } from './FocusModeDialogs';
 import { FocusSessionHeader } from './FocusSessionHeader';
 import { FocusTimerPanel } from './FocusTimerPanel';
 import { LongPressInterruptButton } from './LongPressInterruptButton';
-import { LayoutDashboard } from 'lucide-react';
+import { LayoutDashboard, Pencil, StickyNote } from 'lucide-react';
 import { getAutoCompletionAt } from '../../hooks/domains/sessions/useSessionAutoCompletion';
 
 interface FocusModeViewProps {
@@ -40,6 +41,8 @@ interface FocusModeViewProps {
   onCreateNewRule: (name: string, type: ExceptionRuleType) => void;
   onRuleSelectionCancel: () => void;
   showCompletionDialog: boolean;
+  focusNote?: string;
+  onFocusNoteChange?: (note: string) => void;
   remainingPlanUnitsForChain?: number;
   onDirectComplete: (description?: string, notes?: string) => void;
   onCompleteAndContinue?: (description?: string, notes?: string) => void;
@@ -56,7 +59,26 @@ interface FocusModeViewProps {
 
 export function FocusModeView(props: FocusModeViewProps) {
   const { language, tr } = useI18n();
-  const { session, chain } = props;
+  const { session, chain, focusNote = '', onFocusNoteChange } = props;
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState(focusNote);
+  const noteInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isEditingNote) {
+      noteInputRef.current?.focus();
+    }
+  }, [isEditingNote]);
+
+  const openNoteEditor = () => {
+    setNoteDraft(focusNote);
+    setIsEditingNote(true);
+  };
+
+  const commitNoteEditor = () => {
+    setIsEditingNote(false);
+    onFocusNoteChange?.(noteDraft.trim());
+  };
   const remainingGraceMinutes =
     props.hasTimeExpired && !props.isDurationless && !session.isPaused
       ? Math.max(
@@ -89,6 +111,70 @@ export function FocusModeView(props: FocusModeViewProps) {
           onExitFullscreen={props.onExitFullscreen}
           tr={tr}
         />
+        {onFocusNoteChange && (
+          <div className="mx-auto mb-4 flex max-w-xl justify-center">
+            {isEditingNote ? (
+              <div className="flex w-full items-center gap-2 rounded-2xl border border-indigo-300 bg-[#FDFCFA] px-4 py-2.5 shadow-sm dark:border-indigo-500/60 dark:bg-[#22211E]">
+                <StickyNote
+                  size={15}
+                  className="shrink-0 text-indigo-500"
+                  aria-hidden="true"
+                />
+                <input
+                  ref={noteInputRef}
+                  type="text"
+                  value={noteDraft}
+                  onChange={(event) => setNoteDraft(event.target.value)}
+                  onBlur={commitNoteEditor}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      commitNoteEditor();
+                    } else if (event.key === 'Escape') {
+                      setIsEditingNote(false);
+                    }
+                  }}
+                  aria-label={tr('本轮具体目标', 'Session focus goal')}
+                  placeholder={tr(
+                    '写下本轮具体要推进的内容…',
+                    'Write what you are focusing on this round…',
+                  )}
+                  className="min-w-0 flex-1 bg-transparent text-sm text-stone-800 placeholder:text-stone-400 focus:outline-none dark:text-stone-100 dark:placeholder:text-stone-500"
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openNoteEditor}
+                data-testid="focus-session-note-trigger"
+                className="group inline-flex max-w-full items-center gap-2 rounded-2xl border border-transparent bg-[#F8F7F4]/90 px-4 py-2 text-sm text-stone-700 transition-colors hover:border-[#DCD8CF] hover:bg-[#FDFCFA] dark:bg-[#1D1C1A]/90 dark:text-stone-200 dark:hover:border-[#3A3833]"
+              >
+                <StickyNote
+                  size={15}
+                  className={
+                    focusNote
+                      ? 'shrink-0 text-indigo-500'
+                      : 'shrink-0 text-stone-400'
+                  }
+                  aria-hidden="true"
+                />
+                <span className="truncate font-chinese">
+                  {focusNote
+                    ? tr(`本轮焦点：${focusNote}`, `Focus: ${focusNote}`)
+                    : tr(
+                        '+ 记下本轮具体目标（随时可写）',
+                        '+ Add focus goal for this round',
+                      )}
+                </span>
+                <Pencil
+                  size={13}
+                  className="shrink-0 text-stone-400 opacity-0 transition-opacity group-hover:opacity-100"
+                  aria-hidden="true"
+                />
+              </button>
+            )}
+          </div>
+        )}
         <FocusTimerPanel
           session={session}
           chain={chain}
@@ -143,6 +229,7 @@ export function FocusModeView(props: FocusModeViewProps) {
         onCreateNewRule={props.onCreateNewRule}
         onRuleSelectionCancel={props.onRuleSelectionCancel}
         showCompletionDialog={props.showCompletionDialog}
+        initialCompletionDescription={focusNote}
         remainingPlanUnitsForChain={props.remainingPlanUnitsForChain}
         onDirectComplete={props.onDirectComplete}
         onCompleteAndContinue={props.onCompleteAndContinue}

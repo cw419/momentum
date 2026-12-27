@@ -24,14 +24,14 @@ export const TaskDescriptionSection: React.FC<{
   onToggleQuickFill,
   onQuickFill,
 }) => {
+  void isDurationless;
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center space-x-2">
           <FileText className="text-gray-500 dark:text-gray-400" size={16} />
           <label className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            {tr('任务描述', 'Task description')}
-            {isDurationless ? ' *' : tr('（可选）', ' (optional)')}
+            {tr('本轮推进 / 完成记录（可选）', 'Session progress (optional)')}
           </label>
         </div>
 
@@ -56,21 +56,12 @@ export const TaskDescriptionSection: React.FC<{
         value={description}
         onChange={(event) => onDescriptionChange(event.target.value)}
         onKeyDown={onDescriptionKeyDown}
-        placeholder={
-          isDurationless
-            ? tr(
-                '例如：完成 CS61A 的第一部分（按 Tab 添加备注或自动填充）',
-                'e.g. Finish CS61A Part 1 (Tab to add notes or auto-fill)',
-              )
-            : tr(
-                '例如：完成 CS61A 的第一部分（可选，按 Tab 添加备注）',
-                'e.g. Finish CS61A Part 1 (optional, Tab to add notes)',
-              )
-        }
+        placeholder={tr(
+          '这轮推进了什么，或下次从哪继续？（可直接回车完成）',
+          'What did you accomplish or where to resume next? (Enter to finish)',
+        )}
         aria-label={tr('任务描述', 'Task description')}
-        aria-required={isDurationless}
-        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-gray-900 placeholder-gray-400 transition focus:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-500"
-        required={isDurationless}
+        className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 placeholder-gray-400 transition focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-gray-600 dark:bg-gray-700 dark:text-white dark:placeholder-gray-500"
       />
 
       {showQuickFill && recentDescriptions.length > 0 && (
@@ -97,16 +88,20 @@ export const TaskDescriptionSection: React.FC<{
         </div>
       )}
 
+      {recentDescriptions.length > 0 && !description.trim() && (
+        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+          {tr('上次推进：', 'Last progress: ')}
+          <span className="font-medium text-gray-700 dark:text-gray-300">
+            {recentDescriptions[0]}
+          </span>
+        </p>
+      )}
+
       <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-        {isDurationless
-          ? tr(
-              '按 Tab 添加备注或自动填充，按 Shift+Tab 显示历史，按 Enter 完成',
-              'Tab to add notes or auto-fill, Shift+Tab for history, Enter to complete',
-            )
-          : tr(
-              '任务描述可选，按 Tab 添加备注，按 Enter 完成',
-              'Description optional; Tab to add notes; Enter to complete',
-            )}
+        {tr(
+          '记录会展示在完成时间表，并在下次开启时作为「上次推进」提示（按 Enter 直接完成）',
+          'Shown on your timeline and surfaced as “Last progress” next time (Enter to complete)',
+        )}
       </p>
     </div>
   );

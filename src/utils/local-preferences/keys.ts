@@ -6,6 +6,7 @@ export const LOCAL_STORAGE_KEYS = {
   WEEKLY_FOCUS_GOAL_MINUTES: 'momentum:weekly-focus-goal-minutes',
   GLOBAL_BOOKING_STATS: 'momentum:global-booking-stats',
   GLOBAL_BOOKING_PLAN_ITEM: 'momentum:global-booking-plan-item',
+  SESSION_FOCUS_NOTES: 'momentum:session-focus-notes',
   GLOBAL_BOOKING_PENDING_EXPIRED: 'momentum:global-booking-pending-expired',
   GLOBAL_BOOKING_HISTORY: 'momentum:global-booking-history',
 

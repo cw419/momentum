@@ -20,6 +20,7 @@ interface FocusModeDialogsProps {
   onCreateNewRule: (name: string, type: ExceptionRuleType) => void;
   onRuleSelectionCancel: () => void;
   showCompletionDialog: boolean;
+  initialCompletionDescription?: string;
   remainingPlanUnitsForChain?: number;
   onDirectComplete: (description?: string, notes?: string) => void;
   onCompleteAndContinue?: (description?: string, notes?: string) => void;
@@ -40,6 +41,7 @@ export function FocusModeDialogs({
   onCreateNewRule,
   onRuleSelectionCancel,
   showCompletionDialog,
+  initialCompletionDescription,
   remainingPlanUnitsForChain = 0,
   onDirectComplete,
   onCompleteAndContinue,
@@ -65,6 +67,7 @@ export function FocusModeDialogs({
         chainName={chainName}
         chainId={chainId}
         isDurationless={isDurationless}
+        initialDescription={initialCompletionDescription}
         remainingPlanUnitsForChain={remainingPlanUnitsForChain}
         onComplete={onDirectComplete}
         onCompleteAndContinue={onCompleteAndContinue}
