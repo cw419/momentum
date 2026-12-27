@@ -68,9 +68,11 @@ function renderEventContent(eventInfo: EventContentArg) {
   const notes = eventInfo.event.extendedProps.notes as string | undefined;
 
   return (
-    <div className="h-full min-w-0 overflow-hidden px-1 py-0.5 text-left text-xs leading-tight">
-      <div className="truncate font-semibold">{eventInfo.event.title}</div>
-      <div className="truncate opacity-90">
+    <div className="h-full min-w-0 overflow-hidden px-1 py-0.5 text-left leading-snug">
+      <div className="truncate text-sm font-semibold">
+        {eventInfo.event.title}
+      </div>
+      <div className="truncate text-xs opacity-90">
         {eventInfo.timeText}
         {durationMinutes > 0 ? ` · ${durationMinutes} min` : ''}
         {description ? ` · ${description}` : ''}
@@ -132,17 +134,17 @@ export function CompletedPlanTimeline({
 
   return (
     <div
-      className="momentum-timeline overflow-hidden rounded-2xl border border-gray-200/80 bg-white dark:border-slate-700/80 dark:bg-slate-900/90"
+      className="momentum-timeline overflow-hidden rounded-2xl border border-[#DCD8CF] bg-[#FDFCFA] dark:border-[#33312D] dark:bg-[#181715]"
       aria-label={tr('完成时间表', 'Completed timeline')}
     >
-      <div className="flex items-center justify-between gap-2 border-b border-gray-100 bg-gray-50/70 px-3 py-2 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between gap-2 border-b border-[#E5E2DA] bg-[#F3F1EC] px-3 py-2.5 dark:border-[#33312D] dark:bg-[#22211E]">
         <button
           type="button"
           aria-label={tr('前一天', 'Previous day')}
           onClick={() => selectDate(shiftDate(selectedDate, -1))}
-          className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E7E4DD] hover:text-stone-900 dark:text-stone-400 dark:hover:bg-[#33312D] dark:hover:text-stone-100"
         >
-          <ChevronLeft size={16} />
+          <ChevronLeft size={18} />
         </button>
         <div className="flex items-center gap-2">
           <input
@@ -150,13 +152,13 @@ export function CompletedPlanTimeline({
             aria-label={tr('选择完成记录日期', 'Choose completion date')}
             value={selectedDate}
             onChange={(event) => selectDate(event.target.value)}
-            className="rounded-lg border border-gray-200 bg-white px-2.5 py-1 font-mono text-xs font-semibold text-gray-800 transition-colors focus:border-indigo-400 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+            className="rounded-lg border border-[#DCD8CF] bg-[#FDFCFA] px-3 py-1 font-mono text-sm font-semibold text-stone-800 transition-colors focus:border-indigo-400 focus:outline-none dark:border-[#3A3833] dark:bg-[#262522] dark:text-stone-100"
           />
           {!isToday && (
             <button
               type="button"
               onClick={() => selectDate(todayKey)}
-              className="rounded-lg bg-indigo-50 px-2 py-1 font-chinese text-xs font-medium text-indigo-600 transition-colors hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+              className="rounded-lg bg-indigo-100/80 px-2.5 py-1 font-chinese text-sm font-medium text-indigo-700 transition-colors hover:bg-indigo-200/70 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
             >
               {tr('今天', 'Today')}
             </button>
@@ -166,9 +168,9 @@ export function CompletedPlanTimeline({
           type="button"
           aria-label={tr('后一天', 'Next day')}
           onClick={() => selectDate(shiftDate(selectedDate, 1))}
-          className="rounded-lg p-1.5 text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+          className="rounded-lg p-1.5 text-stone-600 transition-colors hover:bg-[#E7E4DD] hover:text-stone-900 dark:text-stone-400 dark:hover:bg-[#33312D] dark:hover:text-stone-100"
         >
-          <ChevronRight size={16} />
+          <ChevronRight size={18} />
         </button>
       </div>
       <FullCalendar
@@ -189,15 +191,15 @@ export function CompletedPlanTimeline({
         scrollTime="06:00:00"
         slotDuration="00:30:00"
         slotLabelInterval="01:00:00"
-        height={480}
-        eventMinHeight={42}
-        eventShortHeight={42}
+        height={520}
+        eventMinHeight={46}
+        eventShortHeight={46}
         eventContent={renderEventContent}
         eventDidMount={setEventTooltip}
         eventClick={handleEventClick}
       />
       {events.length === 0 && (
-        <p className="border-t border-dashed border-gray-200 px-4 py-3.5 text-center font-chinese text-xs text-gray-500 dark:border-slate-800 dark:text-slate-400">
+        <p className="border-t border-dashed border-[#DCD8CF] px-4 py-4 text-center font-chinese text-sm text-stone-500 dark:border-[#33312D] dark:text-stone-400">
           {tr(
             '这一天还没有完成记录。',
             'There are no completion records for this day yet.',
@@ -205,15 +207,15 @@ export function CompletedPlanTimeline({
         </p>
       )}
       {expandedEvent && (expandedEvent.description || expandedEvent.notes) && (
-        <div className="border-t border-gray-100 bg-gray-50/60 px-4 py-3 text-sm text-gray-800 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-100">
+        <div className="border-t border-[#E5E2DA] bg-[#F3F1EC] px-4 py-3 text-sm text-stone-800 dark:border-[#33312D] dark:bg-[#22211E] dark:text-stone-100">
           <p className="font-semibold">{expandedEvent.title}</p>
           {expandedEvent.description && (
-            <p className="mt-1 whitespace-pre-wrap text-gray-600 dark:text-slate-300">
+            <p className="mt-1 whitespace-pre-wrap text-stone-600 dark:text-stone-300">
               {expandedEvent.description}
             </p>
           )}
           {expandedEvent.notes && (
-            <p className="mt-1 whitespace-pre-wrap text-gray-500 dark:text-slate-400">
+            <p className="mt-1 whitespace-pre-wrap text-stone-500 dark:text-stone-400">
               {expandedEvent.notes}
             </p>
           )}

@@ -233,7 +233,7 @@ export const DailyCheckin: React.FC<DailyCheckinProps> = ({
 
   return (
     <div
-      className={`rounded-2xl border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 ${className}`}
+      className={`rounded-3xl border border-[#DCD8CF] bg-[#F8F7F4] p-6 shadow-sm dark:border-[#33312D] dark:bg-[#1D1C1A] ${className}`}
     >
       <div className="mb-5 flex items-center justify-between">
         <button

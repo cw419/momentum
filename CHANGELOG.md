@@ -92,6 +92,11 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Chain Cards with quick "+ Today" actions, added automatic Goal/Periodic
   grouping, search, and universal Archive/Unarchive tabs, and removed the
   "New Group" entry from the Dashboard.
+- Upgraded Dashboard ergonomics with a 3-layer eye-friendly warm-stone palette,
+  larger base typography (16px task titles, 14px body/buttons/notes), a
+  side-by-side Today's Plan + Completed Timeline workspace on wide screens,
+  top-bar Global Booking trigger, and removal of the redundant "Today's picks"
+  section.
 
 ### Changed
 

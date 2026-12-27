@@ -111,13 +111,13 @@ const DashboardChainsSectionComponent: React.FC<
     periodicChains.length > 0;
 
   return (
-    <section className="mx-auto max-w-5xl animate-slide-up">
+    <section className="w-full animate-slide-up rounded-3xl border border-[#DCD8CF] bg-[#F8F7F4] p-5 shadow-sm dark:border-[#33312D] dark:bg-[#1D1C1A] md:p-6">
       <div className="mb-5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">
-          <h2 className="mb-1 font-chinese text-xl font-bold tracking-tight text-gray-950 dark:text-slate-100 sm:text-2xl">
+          <h2 className="mb-1 font-chinese text-xl font-bold tracking-tight text-stone-900 dark:text-stone-100 sm:text-2xl">
             {tr('你的任务链', 'Your Task Chains')}
           </h2>
-          <p className="font-chinese text-xs text-gray-500 dark:text-slate-400">
+          <p className="font-chinese text-sm text-stone-500 dark:text-stone-400">
             {tr(
               '按目标项目与周期习惯分组管理，暂不推进的任务可随时归档',
               'Grouped by goals and periodic habits; archive paused tasks anytime',
@@ -130,9 +130,9 @@ const DashboardChainsSectionComponent: React.FC<
             type="button"
             onClick={onCreateChain}
             aria-label={tr('新建链', 'New Chain')}
-            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gray-950 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-600 dark:bg-slate-100 dark:text-slate-950 dark:hover:bg-indigo-200"
+            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl bg-stone-900 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-indigo-600 dark:bg-stone-100 dark:text-stone-950 dark:hover:bg-indigo-200"
           >
-            <Plus size={15} aria-hidden="true" />
+            <Plus size={16} aria-hidden="true" />
             <span className="font-chinese font-semibold">
               {tr('新建链', 'New Chain')}
             </span>
@@ -141,14 +141,14 @@ const DashboardChainsSectionComponent: React.FC<
             type="button"
             onClick={onShowRecycleBin}
             aria-label={tr('回收箱', 'Recycle bin')}
-            className="focus-ring relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="focus-ring relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-[#EFECE6] hover:text-stone-900 dark:text-stone-300 dark:hover:bg-[#2C2A26] dark:hover:text-white"
           >
-            <Trash2 size={15} aria-hidden="true" />
+            <Trash2 size={16} aria-hidden="true" />
             <span className="font-chinese font-medium">
               {tr('回收箱', 'Recycle bin')}
             </span>
             {recycleBinCount > 0 && (
-              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-[11px] font-bold text-white">
+              <span className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
                 {recycleBinCount > 99 ? '99+' : recycleBinCount}
               </span>
             )}
@@ -157,9 +157,9 @@ const DashboardChainsSectionComponent: React.FC<
             type="button"
             onClick={onShowImportExport}
             aria-label={tr('数据管理', 'Data')}
-            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-[#EFECE6] hover:text-stone-900 dark:text-stone-300 dark:hover:bg-[#2C2A26] dark:hover:text-white"
           >
-            <Download size={15} aria-hidden="true" />
+            <Download size={16} aria-hidden="true" />
             <span className="font-chinese font-medium">
               {tr('数据管理', 'Data')}
             </span>
@@ -168,9 +168,9 @@ const DashboardChainsSectionComponent: React.FC<
             type="button"
             onClick={onOpenRSIP}
             aria-label={tr('国策树', 'RSIP Tree')}
-            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-gray-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white"
+            className="focus-ring flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-stone-600 transition-colors hover:bg-[#EFECE6] hover:text-stone-900 dark:text-stone-300 dark:hover:bg-[#2C2A26] dark:hover:text-white"
           >
-            <TreePine size={15} aria-hidden="true" />
+            <TreePine size={16} aria-hidden="true" />
             <span className="font-chinese font-medium">
               {tr('国策树', 'RSIP Tree')}
             </span>
@@ -179,22 +179,22 @@ const DashboardChainsSectionComponent: React.FC<
       </div>
 
       {/* Filter & Archive Toolbar */}
-      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-gray-200/80 bg-white/80 p-3 dark:border-slate-800 dark:bg-slate-900/70 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-[#E5E2DA] bg-[#F2F0EB] p-3 dark:border-[#33312D] dark:bg-[#242320] sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div
             role="tablist"
             aria-label={tr('任务链视图', 'Task chain view')}
-            className="inline-flex rounded-xl bg-gray-100 p-1 dark:bg-slate-800"
+            className="inline-flex rounded-xl bg-[#E7E4DD] p-1 dark:bg-[#1A1917]"
           >
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'active'}
               onClick={() => setActiveTab('active')}
-              className={`rounded-lg px-3 py-1 font-chinese text-xs font-semibold transition-colors ${
+              className={`rounded-lg px-3.5 py-1.5 font-chinese text-sm font-semibold transition-colors ${
                 activeTab === 'active'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-[#FDFCFA] text-stone-900 shadow-sm dark:bg-[#33312D] dark:text-stone-100'
+                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
               {tr(
@@ -207,13 +207,13 @@ const DashboardChainsSectionComponent: React.FC<
               role="tab"
               aria-selected={activeTab === 'archived'}
               onClick={() => setActiveTab('archived')}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1 font-chinese text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 font-chinese text-sm font-semibold transition-colors ${
                 activeTab === 'archived'
-                  ? 'bg-white text-gray-900 shadow-sm dark:bg-slate-700 dark:text-slate-100'
-                  : 'text-gray-500 hover:text-gray-800 dark:text-slate-400 dark:hover:text-slate-200'
+                  ? 'bg-[#FDFCFA] text-stone-900 shadow-sm dark:bg-[#33312D] dark:text-stone-100'
+                  : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
-              <Archive size={12} aria-hidden="true" />
+              <Archive size={14} aria-hidden="true" />
               <span>
                 {tr(
                   `已归档 (${archivedChains.length})`,
@@ -224,7 +224,7 @@ const DashboardChainsSectionComponent: React.FC<
           </div>
 
           {activeTab === 'active' && (
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {(
                 [
                   { id: 'all', label: tr('全部', 'All') },
@@ -237,10 +237,10 @@ const DashboardChainsSectionComponent: React.FC<
                   type="button"
                   onClick={() => setDirectionFilter(pill.id)}
                   aria-pressed={directionFilter === pill.id}
-                  className={`rounded-lg px-2.5 py-1 font-chinese text-xs font-medium transition-colors ${
+                  className={`rounded-xl px-3 py-1.5 font-chinese text-sm font-medium transition-colors ${
                     directionFilter === pill.id
-                      ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300'
-                      : 'text-gray-500 hover:bg-gray-100 hover:text-gray-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200'
+                      ? 'bg-indigo-100/80 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+                      : 'text-stone-600 hover:bg-[#E7E4DD] hover:text-stone-900 dark:text-stone-400 dark:hover:bg-[#33312D] dark:hover:text-stone-200'
                   }`}
                 >
                   {pill.label}
@@ -250,10 +250,10 @@ const DashboardChainsSectionComponent: React.FC<
           )}
         </div>
 
-        <div className="relative sm:w-56">
+        <div className="relative sm:w-64">
           <Search
-            size={14}
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            size={15}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-400"
             aria-hidden="true"
           />
           <input
@@ -262,7 +262,7 @@ const DashboardChainsSectionComponent: React.FC<
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder={tr('搜索任务链…', 'Search chains…')}
             aria-label={tr('搜索任务链', 'Search chains')}
-            className="w-full rounded-xl border border-gray-200 bg-gray-50/70 py-1.5 pl-8 pr-3 text-xs text-gray-800 placeholder:text-gray-400 focus:border-indigo-400 focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-800/70 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="w-full rounded-xl border border-[#DCD8CF] bg-[#FDFCFA] py-2 pl-9 pr-3 text-sm text-stone-800 placeholder:text-stone-400 focus:border-indigo-400 focus:outline-none dark:border-[#3A3833] dark:bg-[#1D1C1A] dark:text-stone-100 dark:placeholder:text-stone-500"
           />
         </div>
       </div>
@@ -276,8 +276,8 @@ const DashboardChainsSectionComponent: React.FC<
           <div className="space-y-6">
             <div>
               <div className="mb-3 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-indigo-500" />
-                <h3 className="font-chinese text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-slate-300">
+                <span className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
+                <h3 className="font-chinese text-sm font-bold text-stone-700 dark:text-stone-200">
                   {tr(
                     `目标项目 (${goalChains.length})`,
                     `Goal Projects (${goalChains.length})`,
@@ -300,8 +300,8 @@ const DashboardChainsSectionComponent: React.FC<
 
             <div>
               <div className="mb-3 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-sky-500" />
-                <h3 className="font-chinese text-xs font-semibold uppercase tracking-wide text-gray-600 dark:text-slate-300">
+                <span className="h-2.5 w-2.5 rounded-full bg-sky-500" />
+                <h3 className="font-chinese text-sm font-bold text-stone-700 dark:text-stone-200">
                   {tr(
                     `周期习惯 (${periodicChains.length})`,
                     `Periodic Habits (${periodicChains.length})`,

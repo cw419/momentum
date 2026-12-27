@@ -1,5 +1,4 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
 import { isDev } from '../../utils/env';
 import { lazyWithChunkRecovery } from '../../utils/lazyWithChunkRecovery';
 import {
@@ -11,7 +10,6 @@ import { ChainCardSkeleton } from './ChainCardSkeleton';
 import { DashboardChainsSection } from './DashboardChainsSection';
 import { DashboardEmptyState } from './DashboardEmptyState';
 import { DashboardHero } from './DashboardHero';
-import { DashboardRecommendSection } from './DashboardRecommendSection';
 import { DashboardTopBar } from './DashboardTopBar';
 import { TodayPlanSection } from './TodayPlanSection';
 import { DialogShell } from '../shared/DialogShell';
@@ -179,6 +177,11 @@ export function DashboardView({
           settingsTitle={t('settings.title')}
           settingsButtonText={t('settings.button')}
           onShowAccountModal={showAccount}
+          canBook={!isLoading && chains.length > 0}
+          hasActiveBooking={hasActiveBooking}
+          bookingStreak={bookingStats.currentStreak}
+          onOpenBooking={() => setShowBookingModal(true)}
+          tr={tr}
         />
         <DashboardHero
           language={language}
@@ -186,11 +189,11 @@ export function DashboardView({
           tr={tr}
         />
 
-        <div className="mb-10 animate-fade-in">
+        <div className="mb-6 animate-fade-in">
           <Suspense fallback={<CheckinPlaceholder />}>
             {canUseCheckin ? (
               <DailyCheckin
-                className="mx-auto max-w-5xl"
+                className="w-full"
                 history={history}
                 dailyPlans={dailyPlans}
                 chains={chains}
@@ -207,68 +210,6 @@ export function DashboardView({
             )}
           </Suspense>
         </div>
-
-        {!isLoading && chains.length > 0 && (
-          <div
-            data-testid="global-booking-bar"
-            className="mx-auto mb-8 flex max-w-5xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-gray-200/80 bg-white/95 px-5 py-3.5 shadow-sm dark:border-slate-800 dark:bg-slate-900/90"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-                <CalendarClock size={18} aria-hidden="true" />
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-chinese text-sm font-semibold text-gray-900 dark:text-slate-100">
-                    {tr('全局预约启动', 'Global Booking')}
-                  </span>
-                  {bookingStats.currentStreak > 0 && (
-                    <span className="rounded-full bg-indigo-50 px-2 py-0.5 font-mono text-xs font-semibold text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300">
-                      {tr(
-                        `连续守约 #${bookingStats.currentStreak}`,
-                        `Streak #${bookingStats.currentStreak}`,
-                      )}
-                    </span>
-                  )}
-                  {bookingStats.totalSuccesses + bookingStats.totalFailures >
-                    0 && (
-                    <span className="rounded-full bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-600 dark:bg-slate-800 dark:text-slate-300">
-                      {tr(
-                        `守约 ${bookingStats.totalSuccesses} · 失约 ${bookingStats.totalFailures}`,
-                        `Kept ${bookingStats.totalSuccesses} · Missed ${bookingStats.totalFailures}`,
-                      )}
-                    </span>
-                  )}
-                </div>
-                <p className="font-chinese text-xs text-gray-500 dark:text-slate-400">
-                  {hasActiveBooking
-                    ? tr(
-                        '当前已有预约倒计时进行中，请在页面顶部及时开始任务。',
-                        'A booking countdown is active at the top of the screen.',
-                      )
-                    : tr(
-                        '启动有阻力时，先预约一个任务和缓冲时间，倒计时结束前（含 30 秒缓冲）点开始即可。',
-                        'Feeling resistance? Book a task with a short prep timer and start before the 30s grace window ends.',
-                      )}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowBookingModal(true)}
-              data-testid="global-booking-trigger"
-              className="focus-ring flex shrink-0 items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 font-chinese text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
-            >
-              <CalendarClock size={15} aria-hidden="true" />
-              <span>
-                {hasActiveBooking
-                  ? tr('更换预约任务', 'Change Booked Task')
-                  : tr('预约任务', 'Book a Task')}
-              </span>
-            </button>
-          </div>
-        )}
 
         <TodayPlanSection
           plans={dailyPlans}
@@ -309,46 +250,39 @@ export function DashboardView({
         )}
 
         {!isLoading && chains.length !== 0 && (
-          <>
-            <DashboardRecommendSection
-              chains={topLevelChains}
-              onStartChain={(chainId) => setPendingStart({ chainId })}
-              tr={tr}
-            />
-            <DashboardChainsSection
-              topLevelChains={topLevelChains}
-              archivedChains={timelineChains.filter(
-                (chain) =>
-                  chain.type !== 'group' &&
-                  Boolean(chain.goalCompletedAt) &&
-                  chain.deletedAt == null,
-              )}
-              recycleBinCount={recycleBinCount}
-              getScheduledSession={getScheduledSession}
-              onStartChain={(chainId) => setPendingStart({ chainId })}
-              onScheduleChain={onScheduleChain}
-              onViewChainDetail={onViewChainDetail}
-              onCancelScheduledSession={onCancelScheduledSession}
-              onCompleteBooking={onCompleteBooking}
-              onArchiveChain={
-                onArchiveChain
-                  ? (chainId) => void onArchiveChain(chainId)
-                  : undefined
-              }
-              onUnarchiveChain={
-                onUnarchiveChain
-                  ? (chainId) => void onUnarchiveChain(chainId)
-                  : undefined
-              }
-              onAddToToday={(chainId) => void onAddPlanUnits(chainId, 1)}
-              onDeleteChain={onDeleteChain}
-              onShowRecycleBin={showRecycleBinModal}
-              onShowImportExport={showImportExportModal}
-              onOpenRSIP={onOpenRSIP}
-              onCreateChain={onCreateChain}
-              tr={tr}
-            />
-          </>
+          <DashboardChainsSection
+            topLevelChains={topLevelChains}
+            archivedChains={timelineChains.filter(
+              (chain) =>
+                chain.type !== 'group' &&
+                Boolean(chain.goalCompletedAt) &&
+                chain.deletedAt == null,
+            )}
+            recycleBinCount={recycleBinCount}
+            getScheduledSession={getScheduledSession}
+            onStartChain={(chainId) => setPendingStart({ chainId })}
+            onScheduleChain={onScheduleChain}
+            onViewChainDetail={onViewChainDetail}
+            onCancelScheduledSession={onCancelScheduledSession}
+            onCompleteBooking={onCompleteBooking}
+            onArchiveChain={
+              onArchiveChain
+                ? (chainId) => void onArchiveChain(chainId)
+                : undefined
+            }
+            onUnarchiveChain={
+              onUnarchiveChain
+                ? (chainId) => void onUnarchiveChain(chainId)
+                : undefined
+            }
+            onAddToToday={(chainId) => void onAddPlanUnits(chainId, 1)}
+            onDeleteChain={onDeleteChain}
+            onShowRecycleBin={showRecycleBinModal}
+            onShowImportExport={showImportExportModal}
+            onOpenRSIP={onOpenRSIP}
+            onCreateChain={onCreateChain}
+            tr={tr}
+          />
         )}
       </div>
 
