@@ -167,7 +167,20 @@ describe('useAppDataLoad', () => {
       prev: ReturnType<typeof createAppState>,
     ) => ReturnType<typeof createAppState>;
     const next = stateUpdater(createAppState());
-    expect(next.chains).toEqual([chain]);
+    expect(next.chains).toEqual([
+      {
+        ...chain,
+        auxiliaryStreak: 0,
+        auxiliaryFailures: chain.auxiliaryFailures + 1,
+      },
+    ]);
+    expect(storage.upsertChain).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: chain.id,
+        auxiliaryStreak: 0,
+        auxiliaryFailures: chain.auxiliaryFailures + 1,
+      }),
+    );
     expect(next.scheduledSessions).toEqual([activeSessionBooking]);
     expect(next.activeSession).toEqual(activeSession);
     expect(next.completionHistory).toEqual(migratedHistory);

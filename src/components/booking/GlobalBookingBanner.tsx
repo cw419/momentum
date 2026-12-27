@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, Play, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  BellRing,
+  CalendarClock,
+  Play,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import type { Chain, ScheduledSession } from '../../types';
 import { formatDuration } from '../../utils/time';
 import { soundManager } from '../../utils/soundManager';
+import { systemNotificationService } from '../../services/platform/SystemNotificationService';
+import { fireAndForget } from '../../utils/fireAndForget';
 import {
+  BOOKING_GRACE_REPEAT_MS,
+  BOOKING_WARNING_SECONDS,
   getBookingPhase,
   getBookingRemainingSeconds,
 } from '../../utils/local-preferences/bookingPreferences';
@@ -13,6 +25,8 @@ interface GlobalBookingBannerProps {
   chain: Chain;
   todayNote?: string;
   globalStreak: number;
+  soundEnabled?: boolean;
+  onToggleSound?: (enabled: boolean) => void;
   onStartBookedTask: () => void;
   onCancelBooking: () => void;
   onExpireBooking: () => void;
@@ -66,19 +80,22 @@ export function GlobalBookingBanner({
   chain,
   todayNote,
   globalStreak,
+  soundEnabled = true,
+  onToggleSound,
   onStartBookedTask,
   onCancelBooking,
   onExpireBooking,
   tr,
 }: GlobalBookingBannerProps) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const hasAlertedGraceRef = useRef(false);
+  const hasWarnedOneMinRef = useRef(false);
   const hasTriggeredExpireRef = useRef(false);
+  const originalTitleRef = useRef<string | null>(null);
 
   const sessionKey = `${scheduledSession.chainId}:${scheduledSession.expiresAt.getTime()}`;
 
   useEffect(() => {
-    hasAlertedGraceRef.current = false;
+    hasWarnedOneMinRef.current = false;
     hasTriggeredExpireRef.current = false;
     setNowMs(Date.now());
   }, [sessionKey]);
@@ -95,12 +112,82 @@ export function GlobalBookingBanner({
     scheduledSession.expiresAt,
     nowMs,
   );
+  const totalScheduledSeconds = Math.round(
+    (scheduledSession.expiresAt.getTime() -
+      scheduledSession.scheduledAt.getTime()) /
+      1000,
+  );
+
+  // Sync browser tab title while booking is active
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    if (originalTitleRef.current === null) {
+      originalTitleRef.current = document.title;
+    }
+
+    if (phase === 'countdown') {
+      document.title = `[${formatDuration(remainingSeconds)}] ${tr('预约中', 'Booked')}: ${chain.name}`;
+    } else if (phase === 'grace') {
+      document.title = `[! ${remainingSeconds}s] ${tr('预约时间到', "Time's up")}: ${chain.name}`;
+    }
+  }, [phase, remainingSeconds, chain.name, tr]);
 
   useEffect(() => {
-    if (phase === 'grace' && !hasAlertedGraceRef.current) {
-      hasAlertedGraceRef.current = true;
-      soundManager.playTimerFinished();
+    return () => {
+      if (
+        typeof document !== 'undefined' &&
+        originalTitleRef.current !== null
+      ) {
+        document.title = originalTitleRef.current;
+        originalTitleRef.current = null;
+      }
+    };
+  }, []);
+
+  // 1-minute warning chime + system notification
+  useEffect(() => {
+    if (
+      phase === 'countdown' &&
+      totalScheduledSeconds > BOOKING_WARNING_SECONDS &&
+      remainingSeconds > 0 &&
+      remainingSeconds <= BOOKING_WARNING_SECONDS &&
+      !hasWarnedOneMinRef.current
+    ) {
+      hasWarnedOneMinRef.current = true;
+      if (soundEnabled) {
+        soundManager.playBookingWarning();
+      }
+      fireAndForget(
+        systemNotificationService.notifyScheduleWarning(
+          chain.name,
+          tr('1 分钟', '1 min'),
+        ),
+        { label: 'booking-one-minute-warning' },
+      );
     }
+  }, [
+    phase,
+    totalScheduledSeconds,
+    remainingSeconds,
+    soundEnabled,
+    chain.name,
+    tr,
+  ]);
+
+  // Repeating alert chime throughout the 30s grace window
+  useEffect(() => {
+    if (phase !== 'grace' || !soundEnabled) return;
+
+    soundManager.playBookingGraceAlert();
+    const repeatInterval = setInterval(() => {
+      soundManager.playBookingGraceAlert();
+    }, BOOKING_GRACE_REPEAT_MS);
+
+    return () => clearInterval(repeatInterval);
+  }, [phase, soundEnabled, sessionKey]);
+
+  // Trigger hard expiry once when 30s grace runs out
+  useEffect(() => {
     if (phase === 'expired' && !hasTriggeredExpireRef.current) {
       hasTriggeredExpireRef.current = true;
       onExpireBooking();
@@ -120,9 +207,26 @@ export function GlobalBookingBanner({
     tr,
   });
 
+  const handleToggleSoundClick = () => {
+    const nextEnabled = !soundEnabled;
+    if (nextEnabled) {
+      soundManager.unlock();
+    }
+    onToggleSound?.(nextEnabled);
+  };
+
+  const handleTestSoundClick = () => {
+    soundManager.unlock();
+    soundManager.playBookingGraceAlert();
+  };
+
   const bannerTheme = isGrace
     ? 'border-red-700 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white'
     : 'border-blue-200 bg-blue-50/95 text-blue-950 backdrop-blur-md dark:border-blue-800/80 dark:bg-slate-900/95 dark:text-blue-100';
+
+  const iconButtonClass = isGrace
+    ? 'bg-black/20 text-white hover:bg-black/30'
+    : 'text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-slate-800';
 
   return (
     <div
@@ -171,7 +275,46 @@ export function GlobalBookingBanner({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-2 sm:justify-end">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:justify-end">
+          <div className="flex items-center gap-1">
+            {onToggleSound && (
+              <button
+                type="button"
+                onClick={handleToggleSoundClick}
+                aria-pressed={!soundEnabled}
+                aria-label={
+                  soundEnabled
+                    ? tr('关闭预约提醒音', 'Mute booking sounds')
+                    : tr('开启预约提醒音', 'Unmute booking sounds')
+                }
+                title={
+                  soundEnabled
+                    ? tr('提醒音已开启（点击静音）', 'Sound on (click to mute)')
+                    : tr('提醒音已静音（点击开启）', 'Muted (click to unmute)')
+                }
+                data-testid="booking-banner-sound-toggle"
+                className={`focus-ring rounded-xl p-2 transition-colors ${iconButtonClass}`}
+              >
+                {soundEnabled ? (
+                  <Volume2 size={16} aria-hidden="true" />
+                ) : (
+                  <VolumeX size={16} aria-hidden="true" />
+                )}
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleTestSoundClick}
+              aria-label={tr('试听提醒音', 'Test reminder sound')}
+              title={tr('试听提醒音', 'Test reminder sound')}
+              data-testid="booking-banner-sound-test"
+              className={`focus-ring rounded-xl p-2 transition-colors ${iconButtonClass}`}
+            >
+              <BellRing size={16} aria-hidden="true" />
+            </button>
+          </div>
+
           <div
             data-testid="global-booking-countdown"
             className={`rounded-xl px-3 py-1.5 font-mono text-lg font-bold tabular-nums sm:text-xl ${
@@ -200,11 +343,7 @@ export function GlobalBookingBanner({
             type="button"
             onClick={onCancelBooking}
             aria-label={copy.cancelAria}
-            className={`focus-ring flex items-center gap-1 rounded-xl px-3 py-2.5 font-chinese text-xs font-medium transition-colors ${
-              isGrace
-                ? 'bg-black/20 text-white hover:bg-black/30'
-                : 'text-blue-700 hover:bg-blue-100 dark:text-blue-300 dark:hover:bg-slate-800'
-            }`}
+            className={`focus-ring flex items-center gap-1 rounded-xl px-3 py-2.5 font-chinese text-xs font-medium transition-colors ${iconButtonClass}`}
           >
             <X size={14} aria-hidden="true" />
             <span>{copy.cancelText}</span>

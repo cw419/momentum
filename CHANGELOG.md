@@ -9,6 +9,12 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Upgraded global booking countdown with multi-stage Web Audio sound alerts
+  (start chime with gesture unlock, 1-minute warning, repeating 30-second grace
+  alarm, and failure tone), browser tab title countdown sync, mute/test controls
+  in both the booking modal and banner, persistent missed-booking settlement
+  banner (with optional failure reason and quick start), chain failure stat
+  updates, and recent booking history tracking.
 - Fixed-duration sessions are now settled by Supabase 30 minutes after their
   planned end, so auto-completion still runs while every client is closed.
 - Account preferences and cross-device refresh now use Supabase Realtime; pet

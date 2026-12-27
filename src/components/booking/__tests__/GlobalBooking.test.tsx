@@ -2,12 +2,30 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GlobalBookingModal } from '../GlobalBookingModal';
 import { GlobalBookingBanner } from '../GlobalBookingBanner';
+import { BookingExpiredBanner } from '../BookingExpiredBanner';
 import { createUnitChain } from '../../../test/factories';
 import { soundManager } from '../../../utils/soundManager';
+import {
+  getGlobalBookingStats,
+  recordBookingFailure,
+  recordBookingSuccess,
+} from '../../../utils/local-preferences/bookingPreferences';
 
 const tr = (zh: string, _en: string) => zh;
 
 describe('GlobalBookingModal', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.spyOn(soundManager, 'unlock').mockImplementation(() => {});
+    vi.spyOn(soundManager, 'playBookingGraceAlert').mockImplementation(
+      () => {},
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('requires selecting a task before confirming and passes chosen duration and planItemId', () => {
     const chainA = createUnitChain({
       id: 'chain-a',
@@ -76,12 +94,53 @@ describe('GlobalBookingModal', () => {
     });
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('supports sound mute toggle, sound preview, and displays recent booking history', () => {
+    recordBookingSuccess({ chainId: 'chain-a', chainName: '论文积累' });
+    recordBookingFailure({
+      chainId: 'chain-a',
+      chainName: '论文积累',
+      reason: '和室友聊天忘了',
+    });
+
+    const chainA = createUnitChain({ id: 'chain-a', name: '论文积累' });
+
+    render(
+      <GlobalBookingModal
+        isOpen
+        onClose={vi.fn()}
+        chains={[chainA]}
+        onConfirmBooking={vi.fn()}
+        tr={tr}
+      />,
+    );
+
+    // Test sound preview button
+    fireEvent.click(screen.getByTestId('booking-modal-sound-test'));
+    expect(soundManager.unlock).toHaveBeenCalled();
+    expect(soundManager.playBookingGraceAlert).toHaveBeenCalledTimes(1);
+
+    // Toggle mute off
+    fireEvent.click(screen.getByTestId('booking-modal-sound-toggle'));
+    expect(getGlobalBookingStats().soundEnabled).toBe(false);
+
+    // Expand recent history
+    expect(screen.getByText(/守约 1/)).toBeInTheDocument();
+    expect(screen.getByText(/失约 1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /最近记录/ }));
+    expect(screen.getByTestId('booking-history-list')).toBeInTheDocument();
+    expect(screen.getByText('和室友聊天忘了')).toBeInTheDocument();
+  });
 });
 
 describe('GlobalBookingBanner', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.spyOn(soundManager, 'playTimerFinished').mockImplementation(() => {});
+    vi.spyOn(soundManager, 'unlock').mockImplementation(() => {});
+    vi.spyOn(soundManager, 'playBookingWarning').mockImplementation(() => {});
+    vi.spyOn(soundManager, 'playBookingGraceAlert').mockImplementation(
+      () => {},
+    );
   });
 
   afterEach(() => {
@@ -89,7 +148,7 @@ describe('GlobalBookingBanner', () => {
     vi.restoreAllMocks();
   });
 
-  it('transitions from countdown to 30s grace alert and triggers expiry after 30s', () => {
+  it('transitions from countdown to 30s grace alert with repeating chimes and triggers expiry after 30s', () => {
     const baseTime = new Date('2026-12-26T10:00:00Z');
     vi.setSystemTime(baseTime);
 
@@ -108,6 +167,8 @@ describe('GlobalBookingBanner', () => {
         }}
         chain={chain}
         globalStreak={2}
+        soundEnabled
+        onToggleSound={vi.fn()}
         onStartBookedTask={onStartBookedTask}
         onCancelBooking={onCancelBooking}
         onExpireBooking={onExpireBooking}
@@ -131,23 +192,30 @@ describe('GlobalBookingBanner', () => {
       'grace',
     );
     expect(screen.getByRole('alert')).toBeInTheDocument();
-    expect(soundManager.playTimerFinished).toHaveBeenCalledTimes(1);
+    expect(soundManager.playBookingGraceAlert).toHaveBeenCalledTimes(1);
     expect(onExpireBooking).not.toHaveBeenCalled();
 
-    // Advance 30s -> hard expires
+    // Advance 5s -> repeats grace chime
     act(() => {
-      vi.advanceTimersByTime(30_000);
+      vi.advanceTimersByTime(5_000);
+    });
+    expect(soundManager.playBookingGraceAlert).toHaveBeenCalledTimes(2);
+
+    // Advance remaining 25s -> hard expires
+    act(() => {
+      vi.advanceTimersByTime(25_000);
     });
 
     expect(onExpireBooking).toHaveBeenCalledTimes(1);
   });
 
-  it('allows starting task during 30s grace period', () => {
+  it('allows starting task during 30s grace period and supports banner sound controls', () => {
     const baseTime = new Date('2026-12-26T10:00:00Z');
     vi.setSystemTime(baseTime);
 
     const chain = createUnitChain({ id: 'chain-a', name: '论文积累' });
     const onStartBookedTask = vi.fn();
+    const onToggleSound = vi.fn();
 
     render(
       <GlobalBookingBanner
@@ -159,6 +227,8 @@ describe('GlobalBookingBanner', () => {
         }}
         chain={chain}
         globalStreak={1}
+        soundEnabled={false}
+        onToggleSound={onToggleSound}
         onStartBookedTask={onStartBookedTask}
         onCancelBooking={vi.fn()}
         onExpireBooking={vi.fn()}
@@ -170,10 +240,58 @@ describe('GlobalBookingBanner', () => {
       'data-booking-phase',
       'grace',
     );
+    // Muted -> no automatic grace chime
+    expect(soundManager.playBookingGraceAlert).not.toHaveBeenCalled();
+
+    // Click sound test -> plays preview
+    fireEvent.click(screen.getByTestId('booking-banner-sound-test'));
+    expect(soundManager.playBookingGraceAlert).toHaveBeenCalledTimes(1);
+
+    // Click unmute
+    fireEvent.click(screen.getByTestId('booking-banner-sound-toggle'));
+    expect(onToggleSound).toHaveBeenCalledWith(true);
 
     fireEvent.click(
       screen.getByRole('button', { name: /立即开始任务（20s）/ }),
     );
     expect(onStartBookedTask).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('BookingExpiredBanner', () => {
+  it('renders missed booking penalty and submits optional reason on acknowledge or start', () => {
+    const onAcknowledge = vi.fn();
+    const onAcknowledgeAndStart = vi.fn();
+
+    render(
+      <BookingExpiredBanner
+        pendingExpired={{
+          historyEntryId: 'booking-1',
+          chainId: 'chain-a',
+          chainName: '论文积累',
+          scheduledAt: '2026-12-27T10:00:00.000Z',
+          expiresAt: '2026-12-27T10:15:00.000Z',
+          failedAt: '2026-12-27T10:15:30.000Z',
+          previousStreak: 3,
+        }}
+        canStartTask
+        onAcknowledge={onAcknowledge}
+        onAcknowledgeAndStart={onAcknowledgeAndStart}
+        tr={tr}
+      />,
+    );
+
+    expect(screen.getByTestId('booking-expired-banner')).toBeInTheDocument();
+    expect(screen.getByText(/预约已超时失约：论文积累/)).toBeInTheDocument();
+    expect(screen.getByText(/原连续 #3/)).toBeInTheDocument();
+
+    const input = screen.getByLabelText('失约原因备注');
+    fireEvent.change(input, { target: { value: '和室友说话忘了' } });
+
+    fireEvent.click(screen.getByTestId('acknowledge-expired-booking-btn'));
+    expect(onAcknowledge).toHaveBeenCalledWith('和室友说话忘了');
+
+    fireEvent.click(screen.getByRole('button', { name: /确认并立即开始/ }));
+    expect(onAcknowledgeAndStart).toHaveBeenCalledWith('和室友说话忘了');
   });
 });

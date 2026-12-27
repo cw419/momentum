@@ -12,6 +12,7 @@ import { soundManager } from '../../utils/soundManager';
 import { toast } from '../../utils/toast';
 import {
   clearBookedPlanItemId,
+  getGlobalBookingStats,
   isBookingHardExpired,
   recordBookingFailure,
 } from '../../utils/local-preferences/bookingPreferences';
@@ -102,13 +103,34 @@ export function usePeriodicCleanup({
         (session) => !isBookingHardExpired(session.expiresAt),
       );
 
+      const expiredChainIds = new Set(expiredSessions.map((s) => s.chainId));
+      const updatedChains = current.chains.map((chain) =>
+        expiredChainIds.has(chain.id)
+          ? {
+              ...chain,
+              auxiliaryStreak: 0,
+              auxiliaryFailures: chain.auxiliaryFailures + 1,
+            }
+          : chain,
+      );
+      const changedChains = updatedChains.filter((chain) =>
+        expiredChainIds.has(chain.id),
+      );
+
       clearBookedPlanItemId();
-      recordBookingFailure();
-      soundManager.playTimerFinished();
+      if (getGlobalBookingStats().soundEnabled) {
+        soundManager.playBookingFailed();
+      }
       toast.error('预约已超时失败：未在 30 秒缓冲内开始任务，预约连击已清零');
 
       for (const session of expiredSessions) {
         const chain = current.chains.find((c) => c.id === session.chainId);
+        recordBookingFailure({
+          chainId: session.chainId,
+          chainName: chain?.name ?? session.chainId,
+          scheduledAt: session.scheduledAt,
+          expiresAt: session.expiresAt,
+        });
         if (chain) {
           fireAndForget(
             systemNotificationService.notifyScheduleFailed(chain.name),
@@ -117,11 +139,12 @@ export function usePeriodicCleanup({
         }
       }
 
-      Promise.all(
-        expiredSessions.map((session) =>
+      Promise.all([
+        ...expiredSessions.map((session) =>
           storage.removeScheduledSession(session.chainId),
         ),
-      ).catch((error) => {
+        ...changedChains.map((chain) => storage.upsertChain(chain)),
+      ]).catch((error) => {
         logger.error(
           'PERIODIC_CLEANUP',
           'Failed to persist scheduled session cleanup',
@@ -133,6 +156,11 @@ export function usePeriodicCleanup({
       setState((prev) => ({
         ...prev,
         scheduledSessions: activeScheduledSessions,
+        chains: changedChains.length > 0 ? updatedChains : prev.chains,
+        chainsRevision:
+          changedChains.length > 0
+            ? prev.chainsRevision + 1
+            : prev.chainsRevision,
       }));
     }, 10000);
 

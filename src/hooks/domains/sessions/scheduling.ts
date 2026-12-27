@@ -67,6 +67,11 @@ export function createSchedulingHandlers({
       setDefaultBookingDuration(durationMinutes);
     }
 
+    soundManager.unlock();
+    if (getGlobalBookingStats().soundEnabled) {
+      soundManager.playBookingStarted();
+    }
+
     const scheduledSession: ScheduledSession = {
       chainId,
       scheduledAt: new Date(),
@@ -133,10 +138,28 @@ export function createSchedulingHandlers({
     const updatedScheduledSessions = currentState.scheduledSessions.filter(
       (session) => session.chainId !== chainId,
     );
+    const updatedChains = chain
+      ? currentState.chains.map((c) =>
+          c.id === chainId
+            ? {
+                ...c,
+                auxiliaryStreak: 0,
+                auxiliaryFailures: c.auxiliaryFailures + 1,
+              }
+            : c,
+        )
+      : currentState.chains;
 
     clearBookedPlanItemId();
-    recordBookingFailure();
-    soundManager.playTimerFinished();
+    recordBookingFailure({
+      chainId,
+      chainName: chain?.name ?? chainId,
+      scheduledAt: existing.scheduledAt,
+      expiresAt: existing.expiresAt,
+    });
+    if (getGlobalBookingStats().soundEnabled) {
+      soundManager.playBookingFailed();
+    }
 
     if (chain) {
       fireAndForget(
@@ -145,6 +168,15 @@ export function createSchedulingHandlers({
           label: 'expired-booking-notification',
         },
       );
+      safelySaveChains(updatedChains, currentState.chains).catch((error) => {
+        queryOptimizer.onDataChange('chains');
+        logger.error(
+          'SESSIONS',
+          '预约超时更新链条失败次数时保存失败',
+          { chainId },
+          normalizeUnknownError(error),
+        );
+      });
     }
 
     storage.removeScheduledSession(chainId).catch((error) => {
@@ -159,6 +191,8 @@ export function createSchedulingHandlers({
     setState((prev) => ({
       ...prev,
       scheduledSessions: updatedScheduledSessions,
+      chains: updatedChains,
+      chainsRevision: chain ? prev.chainsRevision + 1 : prev.chainsRevision,
     }));
 
     toast.error(
@@ -174,6 +208,9 @@ export function createSchedulingHandlers({
     const chain = currentState.chains.find((c) => c.id === chainId);
     if (!chain) return;
 
+    const existingScheduled = currentState.scheduledSessions.find(
+      (session) => session.chainId === chainId,
+    );
     const updatedScheduledSessions = currentState.scheduledSessions.filter(
       (session) => session.chainId !== chainId,
     );
@@ -182,7 +219,11 @@ export function createSchedulingHandlers({
     );
 
     clearBookedPlanItemId();
-    const nextStats = recordBookingSuccess();
+    const nextStats = recordBookingSuccess({
+      chainId,
+      chainName: chain.name,
+      scheduledAt: existingScheduled?.scheduledAt,
+    });
 
     storage.removeScheduledSession(chainId).catch((error) => {
       logger.error(

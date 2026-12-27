@@ -194,7 +194,11 @@ export function createStartChainHandler({
 
     if (existingScheduledSession) {
       clearBookedPlanItemId();
-      const nextBookingStats = recordBookingSuccess();
+      const nextBookingStats = recordBookingSuccess({
+        chainId: chain.id,
+        chainName: chain.name,
+        scheduledAt: existingScheduledSession.scheduledAt,
+      });
       notifyTaskCompleted(
         chain.name,
         nextBookingStats.currentStreak,

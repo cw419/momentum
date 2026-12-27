@@ -230,6 +230,15 @@ export function DashboardView({
                       )}
                     </span>
                   )}
+                  {bookingStats.totalSuccesses + bookingStats.totalFailures >
+                    0 && (
+                    <span className="rounded-full bg-gray-100 px-2 py-0.5 font-mono text-xs text-gray-600 dark:bg-slate-800 dark:text-slate-300">
+                      {tr(
+                        `守约 ${bookingStats.totalSuccesses} · 失约 ${bookingStats.totalFailures}`,
+                        `Kept ${bookingStats.totalSuccesses} · Missed ${bookingStats.totalFailures}`,
+                      )}
+                    </span>
+                  )}
                 </div>
                 <p className="font-chinese text-xs text-gray-500 dark:text-slate-400">
                   {hasActiveBooking

@@ -11,6 +11,7 @@ import { runWhenIdle } from '../../utils/runWhenIdle';
 import {
   clearBookedPlanItemId,
   isBookingHardExpired,
+  recordBookingFailure,
 } from '../../utils/local-preferences/bookingPreferences';
 import { cleanupExpiredDeletedChains } from './appDataLoadHelpers';
 import { navigationStore } from '../../stores/navigationStore';
@@ -93,6 +94,24 @@ export function useAppDataLoad({
         const scheduledSessions = allScheduledSessions.filter(
           (session) => !isBookingHardExpired(session.expiresAt),
         );
+        const expiredScheduledSessions = allScheduledSessions.filter(
+          (session) => isBookingHardExpired(session.expiresAt),
+        );
+        const expiredChainIds = new Set(
+          expiredScheduledSessions.map((session) => session.chainId),
+        );
+        const updatedChainsAfterExpiry =
+          expiredChainIds.size > 0
+            ? chains.map((chain) =>
+                expiredChainIds.has(chain.id)
+                  ? {
+                      ...chain,
+                      auxiliaryStreak: 0,
+                      auxiliaryFailures: chain.auxiliaryFailures + 1,
+                    }
+                  : chain,
+              )
+            : chains;
 
         logger.debug('APP_SHELL', 'Loaded chain data', {
           count: chains.length,
@@ -119,7 +138,7 @@ export function useAppDataLoad({
         });
         setState((prev) => ({
           ...prev,
-          chains,
+          chains: updatedChainsAfterExpiry,
           chainsRevision: prev.chainsRevision + 1,
           dailyPlans: closedDailyPlans,
           scheduledSessions,
@@ -138,18 +157,28 @@ export function useAppDataLoad({
           .getState()
           .navigateToView(recoveredActiveSession ? 'focus' : 'dashboard');
 
-        // Clean up expired sessions.
-        if (scheduledSessions.length !== allScheduledSessions.length) {
-          const expiredScheduledSessions = allScheduledSessions.filter(
-            (session) => isBookingHardExpired(session.expiresAt),
-          );
+        // Clean up expired sessions and record failure so the settlement banner shows.
+        if (expiredScheduledSessions.length > 0) {
           clearBookedPlanItemId();
+          for (const session of expiredScheduledSessions) {
+            const chain = chains.find((c) => c.id === session.chainId);
+            recordBookingFailure({
+              chainId: session.chainId,
+              chainName: chain?.name ?? session.chainId,
+              scheduledAt: session.scheduledAt,
+              expiresAt: session.expiresAt,
+            });
+          }
 
-          await Promise.all(
-            expiredScheduledSessions.map((session) =>
+          const changedChains = updatedChainsAfterExpiry.filter((chain) =>
+            expiredChainIds.has(chain.id),
+          );
+          await Promise.all([
+            ...expiredScheduledSessions.map((session) =>
               storage.removeScheduledSession(session.chainId),
             ),
-          );
+            ...changedChains.map((chain) => storage.upsertChain(chain)),
+          ]);
         }
       } catch (error) {
         logger.error(

@@ -40,6 +40,7 @@ vi.mock('../../../services/platform/SystemNotificationService', () => ({
 vi.mock('../../../utils/soundManager', () => ({
   soundManager: {
     playTimerFinished: vi.fn(),
+    playBookingFailed: vi.fn(),
   },
 }));
 
@@ -138,13 +139,20 @@ describe('usePeriodicCleanup', () => {
     vi.advanceTimersByTime(10000);
     await Promise.resolve();
 
-    expect(soundManager.playTimerFinished).toHaveBeenCalledTimes(1);
+    expect(soundManager.playBookingFailed).toHaveBeenCalledTimes(1);
     expect(systemNotificationService.notifyScheduleFailed).toHaveBeenCalledWith(
       expiredChain.name,
     );
     expect(navigationStore.getState().showAuxiliaryJudgment).toBeNull();
     expect(storage.removeScheduledSession).toHaveBeenCalledWith(
       expiredChain.id,
+    );
+    expect(storage.upsertChain).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: expiredChain.id,
+        auxiliaryStreak: 0,
+        auxiliaryFailures: 1,
+      }),
     );
     expect(setState).toHaveBeenCalledWith(expect.any(Function));
   });

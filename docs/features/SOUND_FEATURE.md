@@ -11,6 +11,12 @@ Implemented a sound notification system that plays a "ring" (double beep) when a
 - **File**: `src/utils/soundManager.ts`
 - **Description**: Created a `SoundManager` class using the Web Audio API to generate beep sounds without external assets.
 - **Method**: `playTimerFinished()` plays a double beep (880Hz).
+- **Booking Sound Stages**:
+  - `unlock()` resumes `AudioContext` during user gestures (booking start, mute toggle, sound test) to prevent browser autoplay suppression.
+  - `playBookingStarted()` plays an ascending chime when a booking countdown starts.
+  - `playBookingWarning()` plays a soft reminder when 1 minute remains.
+  - `playBookingGraceAlert()` plays a repeating triple chime every 5 seconds during the 30-second grace window.
+  - `playBookingFailed()` plays a low descending tone when a booking hard-expires.
 
 ### 2. Integration Points
 

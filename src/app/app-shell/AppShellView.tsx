@@ -1,14 +1,19 @@
 import { Suspense, useEffect, useState } from 'react';
 import { ActiveSessionBar } from '../../components/ActiveSessionBar';
+import { BookingExpiredBanner } from '../../components/booking/BookingExpiredBanner';
 import { GlobalBookingBanner } from '../../components/booking/GlobalBookingBanner';
 import { Dashboard } from '../../components/Dashboard';
 import { useI18n } from '../../i18n';
 import { fireAndForget as runAsync } from '../../utils/fireAndForget';
 import { getTodayPlan } from '../../utils/dailyPlans';
 import {
+  acknowledgePendingExpiredBooking,
   getBookedPlanItemId,
   getGlobalBookingStats,
+  getPendingExpiredBooking,
+  setBookingSoundEnabled,
   subscribeGlobalBookingStats,
+  subscribePendingExpiredBooking,
 } from '../../utils/local-preferences/bookingPreferences';
 import { AppShellProfiler } from './AppShellProfiler';
 import { LoadingFallback } from './LoadingFallback';
@@ -34,9 +39,19 @@ export function AppShellView({
   const [bookingStats, setBookingStats] = useState(() =>
     getGlobalBookingStats(),
   );
+  const [pendingExpiredBooking, setPendingExpiredBooking] = useState(() =>
+    getPendingExpiredBooking(),
+  );
 
   useEffect(() => {
-    return subscribeGlobalBookingStats(setBookingStats);
+    const unsubStats = subscribeGlobalBookingStats(setBookingStats);
+    const unsubExpired = subscribePendingExpiredBooking(
+      setPendingExpiredBooking,
+    );
+    return () => {
+      unsubStats();
+      unsubExpired();
+    };
   }, []);
 
   const activeBooking =
@@ -325,6 +340,8 @@ export function AppShellView({
           chain={bookedChain}
           todayNote={bookedPlanItem?.note}
           globalStreak={bookingStats.currentStreak}
+          soundEnabled={bookingStats.soundEnabled}
+          onToggleSound={setBookingSoundEnabled}
           onStartBookedTask={handleStartBookedTask}
           onCancelBooking={() =>
             dashboard.handleCancelScheduledSession(activeBooking.chainId)
@@ -335,6 +352,28 @@ export function AppShellView({
           tr={tr}
         />
       )}
+
+      {app.isInitialized &&
+        !activeBooking &&
+        !session.activeSession &&
+        pendingExpiredBooking && (
+          <BookingExpiredBanner
+            pendingExpired={pendingExpiredBooking}
+            canStartTask={dashboard.chains.some(
+              (chain) =>
+                chain.id === pendingExpiredBooking.chainId && !chain.deletedAt,
+            )}
+            onAcknowledge={(reason) => {
+              acknowledgePendingExpiredBooking(reason);
+            }}
+            onAcknowledgeAndStart={(reason) => {
+              const targetChainId = pendingExpiredBooking.chainId;
+              acknowledgePendingExpiredBooking(reason);
+              runAsync(dashboard.handleStartChain(targetChainId));
+            }}
+            tr={tr}
+          />
+        )}
 
       <main id="main" tabIndex={-1}>
         {renderCurrentView()}
