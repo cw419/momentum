@@ -54,6 +54,8 @@ export function FocusMode({
   const isDurationless = !!chain.isDurationless || session.duration === 0;
 
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
+  const [showEarlyCompleteConfirm, setShowEarlyCompleteConfirm] =
+    useState(false);
   const [showInterruptDialog, setShowInterruptDialog] = useState(false);
   const sessionFocusKey = getSessionFocusKey(session);
   const [focusNote, setFocusNote] = useState(() =>
@@ -134,16 +136,25 @@ export function FocusMode({
 
   const { isFullscreen, enterFullscreen, exitFullscreen } = useFullscreen();
 
+  const earlyCompleteThresholdSeconds = isDurationless
+    ? 0
+    : Math.min(15 * 60, Math.floor((session.duration * 60) / 2));
+
   const handleEarlyCompleteClick = () => {
-    if (hasTimeExpired) {
+    if (hasTimeExpired || isDurationless) {
       setShowCompletionDialog(true);
       return;
     }
-    if (isDurationless) {
-      setShowCompletionDialog(true);
+    if (elapsedSeconds < earlyCompleteThresholdSeconds) {
+      setShowEarlyCompleteConfirm(true);
       return;
     }
-    exceptionRuleFlow.openEarlyCompletionSelection();
+    setShowCompletionDialog(true);
+  };
+
+  const handleConfirmEarlyComplete = () => {
+    setShowEarlyCompleteConfirm(false);
+    setShowCompletionDialog(true);
   };
 
   const handleDirectComplete = (description?: string, notes?: string) => {
@@ -197,6 +208,13 @@ export function FocusMode({
       onCreateNewRule={exceptionRuleFlow.handleCreateNewRule}
       onRuleSelectionCancel={exceptionRuleFlow.handleRuleSelectionCancel}
       showCompletionDialog={showCompletionDialog}
+      showEarlyCompleteConfirm={showEarlyCompleteConfirm}
+      earlyCompleteThresholdMinutes={Math.max(
+        1,
+        Math.round(earlyCompleteThresholdSeconds / 60),
+      )}
+      onCancelEarlyCompleteConfirm={() => setShowEarlyCompleteConfirm(false)}
+      onConfirmEarlyComplete={handleConfirmEarlyComplete}
       focusNote={focusNote}
       onFocusNoteChange={handleFocusNoteChange}
       remainingPlanUnitsForChain={remainingPlanUnitsForChain}

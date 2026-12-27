@@ -41,6 +41,10 @@ interface FocusModeViewProps {
   onCreateNewRule: (name: string, type: ExceptionRuleType) => void;
   onRuleSelectionCancel: () => void;
   showCompletionDialog: boolean;
+  showEarlyCompleteConfirm?: boolean;
+  earlyCompleteThresholdMinutes?: number;
+  onCancelEarlyCompleteConfirm?: () => void;
+  onConfirmEarlyComplete?: () => void;
   focusNote?: string;
   onFocusNoteChange?: (note: string) => void;
   remainingPlanUnitsForChain?: number;
@@ -229,6 +233,14 @@ export function FocusModeView(props: FocusModeViewProps) {
         onCreateNewRule={props.onCreateNewRule}
         onRuleSelectionCancel={props.onRuleSelectionCancel}
         showCompletionDialog={props.showCompletionDialog}
+        showEarlyCompleteConfirm={props.showEarlyCompleteConfirm}
+        earlyCompleteElapsedMinutes={Math.max(
+          1,
+          Math.ceil(props.elapsedSeconds / 60),
+        )}
+        earlyCompleteThresholdMinutes={props.earlyCompleteThresholdMinutes}
+        onCancelEarlyCompleteConfirm={props.onCancelEarlyCompleteConfirm}
+        onConfirmEarlyComplete={props.onConfirmEarlyComplete}
         initialCompletionDescription={focusNote}
         remainingPlanUnitsForChain={props.remainingPlanUnitsForChain}
         onDirectComplete={props.onDirectComplete}

@@ -103,6 +103,10 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Mode that auto-prefills the single-field Task Completion dialog (removing the
   redundant secondary notes field and durationless required block), and
   highlighted concrete progress directly on the Completed Timeline.
+- Replaced early-completion exception-rule adjudication with a lightweight
+  threshold (`min(15 min, 50% of planned duration)`): finishing early past the
+  threshold opens the completion dialog directly, while finishing earlier shows
+  a brief confirmation without requiring exception rules.
 
 ### Changed
 

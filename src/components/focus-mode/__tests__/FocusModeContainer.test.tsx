@@ -51,9 +51,11 @@ vi.mock('../../../i18n', () => ({
 vi.mock('../FocusModeView', () => ({
   FocusModeView: (props: {
     showCompletionDialog: boolean;
+    showEarlyCompleteConfirm?: boolean;
     hasTimeExpired: boolean;
     showInterruptDialog: boolean;
     onEarlyCompleteClick: () => void;
+    onConfirmEarlyComplete?: () => void;
     onConfirmInterrupt: () => void;
     onInterruptClick: () => void;
     onResumeNow: () => void;
@@ -62,11 +64,15 @@ vi.mock('../FocusModeView', () => ({
       <div data-testid="completion-open">
         {String(props.showCompletionDialog)}
       </div>
+      <div data-testid="early-confirm-open">
+        {String(Boolean(props.showEarlyCompleteConfirm))}
+      </div>
       <div data-testid="time-expired">{String(props.hasTimeExpired)}</div>
       <div data-testid="interrupt-open">
         {String(props.showInterruptDialog)}
       </div>
       <button onClick={props.onEarlyCompleteClick}>early-complete</button>
+      <button onClick={props.onConfirmEarlyComplete}>confirm-early</button>
       <button onClick={props.onInterruptClick}>open-interrupt</button>
       <button onClick={props.onConfirmInterrupt}>confirm-interrupt</button>
       <button onClick={props.onResumeNow}>resume-now</button>
@@ -170,8 +176,9 @@ describe('FocusModeContainer', () => {
     expect(onResume).toHaveBeenCalledTimes(1);
   });
 
-  it('uses exception-rule early-complete flow for timed chains', () => {
-    render(
+  it('shows lightweight confirm below 15m/50% threshold and opens completion directly past threshold', () => {
+    // 30m planned -> threshold = 15m (900s). timeRemaining = 1200s => elapsed = 600s (< 900s)
+    const { rerender } = render(
       <FocusMode
         session={createSession({ duration: 30 })}
         chain={createChain({ isDurationless: false })}
@@ -183,8 +190,39 @@ describe('FocusModeContainer', () => {
     );
 
     fireEvent.click(screen.getByText('early-complete'));
-    expect(flowActions.openEarlyCompletionSelection).toHaveBeenCalledTimes(1);
+    expect(flowActions.openEarlyCompletionSelection).not.toHaveBeenCalled();
+    expect(screen.getByTestId('early-confirm-open').textContent).toBe('true');
     expect(screen.getByTestId('completion-open').textContent).toBe('false');
+
+    fireEvent.click(screen.getByText('confirm-early'));
+    expect(screen.getByTestId('early-confirm-open').textContent).toBe('false');
+    expect(screen.getByTestId('completion-open').textContent).toBe('true');
+
+    // Past threshold: 30m planned, timeRemaining = 600s => elapsed = 1200s (>= 900s)
+    useFocusTimersMock.mockReturnValue({
+      timeRemaining: 600,
+      forwardElapsedSeconds: 0,
+      lastCompletionTime: null,
+      hasReachedMinimum: false,
+      minimumCountdown: 0,
+      hasTimeExpired: false,
+    });
+    rerender(
+      <FocusMode
+        session={createSession({
+          duration: 30,
+          startedAt: new Date('2026-02-06T11:00:00.000Z'),
+        })}
+        chain={createChain({ isDurationless: false })}
+        onComplete={vi.fn()}
+        onInterrupt={vi.fn()}
+        onPause={vi.fn()}
+        onResume={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText('early-complete'));
+    expect(screen.getByTestId('completion-open').textContent).toBe('true');
+    expect(screen.getByTestId('early-confirm-open').textContent).toBe('false');
   });
 
   it('reopens normal completion after a timed session has expired', () => {
