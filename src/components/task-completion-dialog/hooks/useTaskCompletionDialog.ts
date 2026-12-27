@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStorage } from '../../../storage/useStorage';
 import { logger } from '../../../utils/logger';
 import { toError } from '../../../utils/errorMessage';
+import { decodeLegacyHtmlEntities } from '../../../utils/decodeLegacyHtmlEntities';
 
 export function useTaskCompletionDialog(params: {
   isOpen: boolean;
@@ -59,7 +60,7 @@ export function useTaskCompletionDialog(params: {
           );
 
         const descriptions = chainHistory
-          .map((h) => h.description!)
+          .map((h) => decodeLegacyHtmlEntities(h.description!))
           .filter(Boolean);
         const uniqueDescriptions = Array.from(new Set(descriptions)).slice(
           0,
@@ -96,13 +97,7 @@ export function useTaskCompletionDialog(params: {
   );
 
   const sanitizeInput = useCallback((input: string): string => {
-    return input
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#x27;')
-      .replace(/\//g, '&#x2F;')
-      .trim();
+    return input.trim();
   }, []);
 
   const resetForm = useCallback(() => {

@@ -14,6 +14,7 @@ import {
 } from './types';
 import { Pencil } from 'lucide-react';
 import { formatTime, formatActualDuration } from '../../utils/time';
+import { decodeLegacyHtmlEntities } from '../../utils/decodeLegacyHtmlEntities';
 
 const EmptyHistory: React.FC<{ tr: TranslationFn }> = ({ tr }) => (
   <div className="py-16 text-center text-gray-500 dark:text-slate-400">
@@ -120,7 +121,7 @@ const HistoryRecordDetails: React.FC<{
           </span>
         </div>
         <p className="font-chinese text-sm leading-relaxed text-gray-700 dark:text-slate-200">
-          {record.description}
+          {decodeLegacyHtmlEntities(record.description)}
         </p>
       </div>
     )}
@@ -136,7 +137,7 @@ const HistoryRecordDetails: React.FC<{
           </span>
         </div>
         <p className="font-chinese text-sm leading-relaxed text-gray-700 dark:text-slate-200">
-          {record.notes}
+          {decodeLegacyHtmlEntities(record.notes)}
         </p>
       </div>
     )}

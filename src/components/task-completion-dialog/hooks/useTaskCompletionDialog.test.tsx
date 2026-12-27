@@ -200,10 +200,7 @@ describe('useTaskCompletionDialog', () => {
     act(() => result.current.handleSubmit());
 
     expect(onComplete).toHaveBeenCalledTimes(2);
-    expect(onComplete).toHaveBeenLastCalledWith(
-      '&lt;done&#x2F;&quot;&#x27;&gt;',
-      'note&#x2F;&#x27; &lt;&gt;',
-    );
+    expect(onComplete).toHaveBeenLastCalledWith('<done/"\'>', "note/' <>");
     expect(result.current.description).toBe('');
     expect(result.current.notes).toBe('');
     expect(result.current.isNotesVisible).toBe(false);

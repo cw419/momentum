@@ -9,6 +9,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
 import type { Chain, CompletionHistory, DailyPlanItem } from '../../types';
 import { completedHistoryToEvents } from '../../utils/completedPlanTimeline';
+import { decodeLegacyHtmlEntities } from '../../utils/decodeLegacyHtmlEntities';
 import '../../styles/timeline.css';
 
 interface Props {
@@ -46,10 +47,14 @@ interface ExpandedEvent {
 function getEventTooltip(eventInfo: Pick<EventContentArg, 'event'>) {
   const durationMinutes =
     (eventInfo.event.extendedProps.durationMinutes as number | undefined) ?? 0;
-  const description = eventInfo.event.extendedProps.description as
+  const rawDescription = eventInfo.event.extendedProps.description as
     | string
     | undefined;
-  const notes = eventInfo.event.extendedProps.notes as string | undefined;
+  const rawNotes = eventInfo.event.extendedProps.notes as string | undefined;
+  const description = rawDescription
+    ? decodeLegacyHtmlEntities(rawDescription)
+    : undefined;
+  const notes = rawNotes ? decodeLegacyHtmlEntities(rawNotes) : undefined;
   return [
     `${eventInfo.event.title} · ${formatTime(eventInfo.event.start)}–${formatTime(eventInfo.event.end)} · ${durationMinutes} min`,
     description,
@@ -62,10 +67,14 @@ function getEventTooltip(eventInfo: Pick<EventContentArg, 'event'>) {
 function renderEventContent(eventInfo: EventContentArg) {
   const durationMinutes =
     (eventInfo.event.extendedProps.durationMinutes as number | undefined) ?? 0;
-  const description = eventInfo.event.extendedProps.description as
+  const rawDescription = eventInfo.event.extendedProps.description as
     | string
     | undefined;
-  const notes = eventInfo.event.extendedProps.notes as string | undefined;
+  const rawNotes = eventInfo.event.extendedProps.notes as string | undefined;
+  const description = rawDescription
+    ? decodeLegacyHtmlEntities(rawDescription)
+    : undefined;
+  const notes = rawNotes ? decodeLegacyHtmlEntities(rawNotes) : undefined;
 
   const progressSummary = [description, notes].filter(Boolean).join(' · ');
 
@@ -110,15 +119,17 @@ export function CompletedPlanTimeline({
   );
 
   const handleEventClick = (eventInfo: EventClickArg) => {
-    const description = eventInfo.event.extendedProps.description as
+    const rawDescription = eventInfo.event.extendedProps.description as
       | string
       | undefined;
-    const notes = eventInfo.event.extendedProps.notes as string | undefined;
+    const rawNotes = eventInfo.event.extendedProps.notes as string | undefined;
     setExpandedEvent({
       id: eventInfo.event.id,
       title: eventInfo.event.title,
-      description,
-      notes,
+      description: rawDescription
+        ? decodeLegacyHtmlEntities(rawDescription)
+        : undefined,
+      notes: rawNotes ? decodeLegacyHtmlEntities(rawNotes) : undefined,
     });
   };
 

@@ -1,6 +1,7 @@
 import type { CompletionHistory } from '../../types';
 import { preferenceStorage } from './preferenceStorage';
 import { LOCAL_STORAGE_KEYS } from './keys';
+import { decodeLegacyHtmlEntities } from '../decodeLegacyHtmlEntities';
 
 interface SessionFocusStore {
   sessions: Record<string, string>;
@@ -116,6 +117,8 @@ export function getLastCompletionNote(
   }
 
   return latest
-    ? (latest.description || latest.notes || '').trim() || undefined
+    ? decodeLegacyHtmlEntities(
+        (latest.description || latest.notes || '').trim(),
+      ) || undefined
     : undefined;
 }

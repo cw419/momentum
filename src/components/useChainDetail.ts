@@ -31,7 +31,14 @@ export function useChainDetail({
   );
 
   const visibleHistory = useMemo(
-    () => chainHistory.slice().reverse().slice(0, visibleHistoryCount),
+    () =>
+      [...chainHistory]
+        .sort(
+          (a, b) =>
+            new Date(b.completedAt).getTime() -
+            new Date(a.completedAt).getTime(),
+        )
+        .slice(0, visibleHistoryCount),
     [chainHistory, visibleHistoryCount],
   );
   const hasMoreHistory = visibleHistoryCount < chainHistory.length;

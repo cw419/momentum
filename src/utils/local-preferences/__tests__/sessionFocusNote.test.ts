@@ -66,6 +66,20 @@ describe('sessionFocusNote', () => {
     expect(getLastCompletionNote(history, 'chain-1')).toBe(
       '最新推进：读完第 3 节',
     );
+    expect(
+      getLastCompletionNote(
+        [
+          {
+            chainId: 'chain-legacy',
+            completedAt: new Date('2026-12-27T12:00:00Z'),
+            duration: 30,
+            wasSuccessful: true,
+            description: 'UI&#x2F;UX &quot;v2&quot; &lt;ok&gt; it&#x27;s done',
+          },
+        ],
+        'chain-legacy',
+      ),
+    ).toBe('UI/UX "v2" <ok> it\'s done');
     expect(getLastCompletionNote(history, 'chain-missing')).toBeUndefined();
   });
 });

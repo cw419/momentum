@@ -107,6 +107,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   threshold (`min(15 min, 50% of planned duration)`): finishing early past the
   threshold opens the completion dialog directly, while finishing earlier shows
   a brief confirmation without requiring exception rules.
+- Fixed HTML entity double-escaping (`&#x2F;`, `&#x27;`, `&quot;`) in task
+  completion notes with automatic decoding for legacy saved records, and fixed
+  Chain Detail recent history to always sort newest-first by `completedAt`.
 
 ### Changed
 
