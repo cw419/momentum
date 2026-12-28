@@ -44,10 +44,11 @@
         root.classList.toggle('dark', isDark);
         root.style.colorScheme = isDark ? 'dark' : 'light';
 
-        if (
-          location.hostname.includes('--') &&
-          location.hostname.endsWith('.netlify.app')
-        ) {
+        const host = location.hostname;
+        const isPreviewHost =
+          (host.includes('--') && host.endsWith('.netlify.app')) ||
+          (host.endsWith('.pages.dev') && host.split('.').length >= 4);
+        if (isPreviewHost) {
           if (!document.title.startsWith('[TEST] ')) {
             document.title = '[TEST] ' + document.title;
           }

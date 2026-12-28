@@ -3,4 +3,4 @@ User-agent: *
 Allow: /
 
 # Sitemap
-Sitemap: https://momentumctdp.netlify.app/sitemap.xml
+Sitemap: https://momentum-ctdp.pages.dev/sitemap.xml

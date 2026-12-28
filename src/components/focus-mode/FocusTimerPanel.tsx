@@ -46,7 +46,7 @@ export function FocusTimerPanel({
 
   return (
     <section className="mb-12 text-center sm:mb-16" aria-live="polite">
-      <div className="relative mb-8 flex items-center justify-center py-4">
+      <div className="relative mb-8 flex min-h-[min(300px,72vw)] items-center justify-center py-4">
         <div
           className="pointer-events-none absolute inset-0 flex items-center justify-center"
           aria-hidden="true"

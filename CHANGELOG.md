@@ -9,6 +9,12 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added Cloudflare Pages production and preview deployment support (automatic
+  staging detection via `CF_PAGES` / `CF_PAGES_BRANCH` and `*.pages.dev` preview
+  subdomains, PWA kill-switch on previews, and updated staging banner copy).
+- Fixed Focus Mode session note box overlapping with the countdown timer ring by
+  reserving the ring's height in `FocusTimerPanel` and tightening vertical
+  spacing in `FocusSessionHeader` and `FocusModeView`.
 - Upgraded global booking countdown with multi-stage Web Audio sound alerts
   (start chime with gesture unlock, 1-minute warning, repeating 30-second grace
   alarm, and failure tone), browser tab title countdown sync, mute/test controls

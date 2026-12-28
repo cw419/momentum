@@ -116,7 +116,7 @@ export function FocusModeView(props: FocusModeViewProps) {
           tr={tr}
         />
         {onFocusNoteChange && (
-          <div className="mx-auto mb-4 flex max-w-xl justify-center">
+          <div className="mx-auto mb-6 flex max-w-xl justify-center">
             {isEditingNote ? (
               <div className="flex w-full items-center gap-2 rounded-2xl border border-indigo-300 bg-[#FDFCFA] px-4 py-2.5 shadow-sm dark:border-indigo-500/60 dark:bg-[#22211E]">
                 <StickyNote

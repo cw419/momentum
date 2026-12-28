@@ -41,8 +41,8 @@ export function StagingBanner() {
         <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           {tr(
-            '测试环境误连正式库，已阻止连接！请在 Netlify Branch deploys 环境变量中配置 Staging 数据库。',
-            'Staging build points to Production DB — connection blocked! Set Staging Supabase env vars for Branch deploys in Netlify.',
+            '测试环境误连正式库，已阻止连接！请在部署平台的 Preview 环境变量中配置 Staging 数据库。',
+            'Staging build points to Production DB — connection blocked! Set Staging Supabase env vars for Preview deployments.',
           )}
         </span>
       </div>

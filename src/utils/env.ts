@@ -8,13 +8,20 @@ export const isProd = mode === 'production';
 
 export const isTest = mode === 'test';
 
-const isNetlifyPreviewHost =
+function isStagingPreviewHostname(hostname: string): boolean {
+  const isNetlifyPreview =
+    hostname.includes('--') && hostname.endsWith('.netlify.app');
+  const isCloudflarePagesPreview =
+    hostname.endsWith('.pages.dev') && hostname.split('.').length >= 4;
+  return isNetlifyPreview || isCloudflarePagesPreview;
+}
+
+const isPreviewHost =
   typeof window !== 'undefined' &&
-  window.location.hostname.includes('--') &&
-  window.location.hostname.endsWith('.netlify.app');
+  isStagingPreviewHostname(window.location.hostname);
 
 export const appEnv: 'production' | 'staging' | 'development' | 'test' =
-  configuredAppEnv === 'staging' || isNetlifyPreviewHost
+  configuredAppEnv === 'staging' || isPreviewHost
     ? 'staging'
     : configuredAppEnv === 'production'
       ? 'production'

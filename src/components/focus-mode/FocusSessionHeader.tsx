@@ -44,7 +44,7 @@ export function FocusSessionHeader({
           )}
         </button>
       </div>
-      <header className="mb-12 border-b border-gray-200 pb-6 dark:border-slate-700 sm:mb-16">
+      <header className="mb-6 border-b border-gray-200 pb-6 dark:border-slate-700 sm:mb-8">
         <div className="flex items-center gap-4">
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary-50 dark:bg-primary-900/30">
             <Flame

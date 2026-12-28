@@ -96,9 +96,9 @@ For every completed code task, before committing:
 5. **Auto-ship on staging/feature branches**: When working on a non-default
    feature/staging branch (such as `new-feature-branch`), once tests and build
    pass and `CHANGELOG.md` is updated, run `npm run ship` directly without
-   asking for extra confirmation so the Netlify staging URL updates immediately
-   for verification. Never auto-merge or push to `main`/`master`, and always ask
-   before running remote database migrations (`supabase db push`).
+   asking for extra confirmation so the Cloudflare Pages staging URL updates
+   immediately for verification. Never auto-merge or push to `main`/`master`,
+   and always ask before running remote database migrations (`supabase db push`).
 
 See `docs/guides/change-management.md` for documentation routing.
 
