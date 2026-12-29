@@ -110,16 +110,16 @@ describe('ChainEditor form behavior and accessibility', () => {
 
     const durationSlider = await enableCustomDurationSlider();
     expect(durationSlider).toHaveClass('numeric-slider-field__range');
-    expect(durationSlider).toHaveAttribute('min', '1');
-    expect(durationSlider).toHaveAttribute('max', '300');
+    expect(durationSlider).toHaveAttribute('min', '15');
+    expect(durationSlider).toHaveAttribute('max', '50');
     expect(durationSlider).toHaveAttribute('step', '1');
-    expect(durationSlider).toHaveAttribute('aria-valuemin', '1');
-    expect(durationSlider).toHaveAttribute('aria-valuemax', '300');
+    expect(durationSlider).toHaveAttribute('aria-valuemin', '15');
+    expect(durationSlider).toHaveAttribute('aria-valuemax', '50');
 
-    fireEvent.change(durationSlider, { target: { value: '120' } });
+    fireEvent.change(durationSlider, { target: { value: '40' } });
 
-    expect(durationSlider).toHaveValue('120');
-    expect(durationSlider).toHaveAttribute('aria-valuenow', '120');
+    expect(durationSlider).toHaveValue('40');
+    expect(durationSlider).toHaveAttribute('aria-valuenow', '40');
   });
 
   it('moves keyboard focus from the name field to the type selector', async () => {

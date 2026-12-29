@@ -11,6 +11,7 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
   ScheduledSession,
+  StartSessionOptions,
   DailyPlan,
 } from '../../types';
 
@@ -38,12 +39,20 @@ export interface DashboardProps {
   onCreateChainForToday: () => void;
   onCreateTaskGroup?: () => void;
   onOpenRSIP?: () => void;
-  onStartChain: (chainId: string) => void;
+  onStartChain: (chainId: string, options?: StartSessionOptions) => void;
   onAddPlanUnits: (chainId: string, count: number) => Promise<void>;
   onRemovePlanUnits: (chainId: string, count: number) => Promise<void>;
   onRemovePlanItem?: (itemId: string) => Promise<void>;
-  onUpdatePlanItemNote?: (itemId: string, note: string) => Promise<void>;
-  onStartPlanItem: (chainId: string, itemId: string) => Promise<void>;
+  onUpdatePlanItemNote?: (
+    itemId: string,
+    note: string,
+    options?: { singleItemOnly?: boolean },
+  ) => Promise<void>;
+  onStartPlanItem: (
+    chainId: string,
+    itemId: string,
+    options?: StartSessionOptions,
+  ) => Promise<void>;
   onScheduleChain: (chainId: string, options?: ScheduleChainOptions) => void;
   onViewChainDetail: (chainId: string) => void;
   onCancelScheduledSession?: (chainId: string) => void;

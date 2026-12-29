@@ -3,6 +3,7 @@ import { useRsipDomain } from '../../hooks/domains/useRsipDomain';
 import { useSafeSaveChains } from '../../hooks/domains/useSafeSaveChains';
 import { useSessionsDomain } from '../../hooks/domains/useSessionsDomain';
 import { useSessionAutoCompletion } from '../../hooks/domains/sessions/useSessionAutoCompletion';
+import { isSessionForwardTimer } from '../../utils/taskDuration';
 import type { MomentumStorage } from '../../storage/MomentumStorage';
 import { getAppStateSnapshot } from '../../stores/appShellStore';
 import { navigationStore } from '../../stores/navigationStore';
@@ -100,9 +101,9 @@ export function useAppShellPrimaryDomains(
     : undefined;
   useSessionAutoCompletion({
     session: state.activeSession,
-    isDurationless: Boolean(
-      activeSessionChain?.isDurationless || state.activeSession?.duration === 0,
-    ),
+    isDurationless: state.activeSession
+      ? isSessionForwardTimer(state.activeSession, activeSessionChain)
+      : false,
     onAutoComplete: sessionsDomain.handleAutoCompleteSession,
   });
 

@@ -5,6 +5,11 @@ export interface ScheduledSession {
   auxiliarySignal: string; // 记录使用的预约信号
 }
 
+export interface StartSessionOptions {
+  duration?: number;
+  isDurationless?: boolean;
+}
+
 export interface ActiveSession {
   id?: string;
   chainId: string;

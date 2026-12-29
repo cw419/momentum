@@ -12,6 +12,7 @@ import type {
   RSIPRunRecord,
   RSIPTaskLink,
   ScheduledSession,
+  StartSessionOptions,
   ViewState,
 } from '../../types';
 import { queryOptimizer } from '../../utils/queryOptimizer';
@@ -56,15 +57,27 @@ interface BuildDashboardViewModelInputs {
     chainId: string,
     options?: ScheduleChainOptions,
   ) => void;
-  handleStartChain: (chainId: string) => Promise<void>;
+  handleStartChain: (
+    chainId: string,
+    dailyPlanItemId?: string,
+    options?: StartSessionOptions,
+  ) => Promise<void>;
   handleCompleteGoalChain: (chainId: string) => Promise<void>;
   handleArchiveChain?: (chainId: string) => Promise<void>;
   handleUnarchiveChain?: (chainId: string) => Promise<void>;
   addUnits: (chainId: string, count: number) => Promise<void>;
   removeUnits: (chainId: string, count: number) => Promise<void>;
   removePlanItem: (itemId: string) => Promise<void>;
-  updatePlanItemNote: (itemId: string, note: string) => Promise<void>;
-  startPlanItem: (chainId: string, itemId: string) => Promise<void>;
+  updatePlanItemNote: (
+    itemId: string,
+    note: string,
+    options?: { singleItemOnly?: boolean },
+  ) => Promise<void>;
+  startPlanItem: (
+    chainId: string,
+    itemId: string,
+    options?: StartSessionOptions,
+  ) => Promise<void>;
   handleCancelScheduledSession: (chainId: string) => void;
   handleExpireScheduledSession?: (chainId: string) => void;
   handleCompleteBooking: (chainId: string) => void;

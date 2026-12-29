@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { AppState } from '../../types';
+import type { AppState, StartSessionOptions } from '../../types';
 import type { MomentumStorage } from '../../storage/MomentumStorage';
 import {
   addPlanUnits,
@@ -20,7 +20,11 @@ interface Params {
   getState?: () => AppState;
   setState: Dispatch<SetStateAction<AppState>>;
   storage: MomentumStorage;
-  startChain: (chainId: string, dailyPlanItemId?: string) => Promise<void>;
+  startChain: (
+    chainId: string,
+    dailyPlanItemId?: string,
+    options?: StartSessionOptions,
+  ) => Promise<void>;
 }
 
 export function useDailyPlanDomain({
@@ -93,10 +97,14 @@ export function useDailyPlanDomain({
     );
   }
 
-  async function updatePlanItemNote(itemId: string, note: string) {
+  async function updatePlanItemNote(
+    itemId: string,
+    note: string,
+    options?: { singleItemOnly?: boolean },
+  ) {
     const { plans, plan } = planForToday();
     if (!getTodayPlan(plans)) return;
-    const nextPlan = applyPlanItemNote(plan, itemId, note);
+    const nextPlan = applyPlanItemNote(plan, itemId, note, options);
     await persist(
       plans.map((candidate) =>
         candidate.id === plan.id ? nextPlan : candidate,
@@ -104,8 +112,12 @@ export function useDailyPlanDomain({
     );
   }
 
-  async function startPlanItem(chainId: string, itemId: string) {
-    await startChain(chainId, itemId);
+  async function startPlanItem(
+    chainId: string,
+    itemId: string,
+    options?: StartSessionOptions,
+  ) {
+    await startChain(chainId, itemId, options);
   }
 
   return {

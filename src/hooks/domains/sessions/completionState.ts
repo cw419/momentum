@@ -4,6 +4,7 @@ import {
   isGroupFullyCompleted,
 } from '../../../utils/chainTree';
 import { forwardTimerManager } from '../../../utils/forwardTimer';
+import { isSessionForwardTimer } from '../../../utils/taskDuration';
 import { logger } from '../../../utils/logger';
 import { queryOptimizer } from '../../../utils/queryOptimizer';
 import { notifyTaskCompleted } from './sessionNotifications';
@@ -16,7 +17,7 @@ export function computeActualDuration(
   chain: Chain,
   completedAt: Date = new Date(),
 ): number {
-  if (!chain.isDurationless) {
+  if (!isSessionForwardTimer(activeSession, chain)) {
     const activePauseMs =
       activeSession.isPaused && activeSession.pausedAt
         ? Math.max(0, completedAt.getTime() - activeSession.pausedAt.getTime())

@@ -62,7 +62,25 @@ describe('MainChainSettingsSection', () => {
     await user.selectOptions(durationSelect, 'custom');
 
     expect(form.setIsCustomDuration).toHaveBeenCalledWith(true);
-    expect(form.setDuration).toHaveBeenCalledWith(60);
+    expect(form.setDuration).toHaveBeenCalledWith(30);
+  });
+
+  it('enforces 15–50 minute bounds on custom duration slider', () => {
+    render(
+      <MainChainSettingsSection
+        form={createForm({
+          isDurationless: false,
+          isCustomDuration: true,
+          duration: 40,
+        })}
+      />,
+    );
+
+    const slider = document.getElementById(
+      'duration-slider',
+    ) as HTMLInputElement;
+    expect(slider).toHaveAttribute('min', '15');
+    expect(slider).toHaveAttribute('max', '50');
   });
 
   it('offers only the configured task duration presets and custom duration', () => {

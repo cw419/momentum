@@ -76,6 +76,29 @@ describe('dailyPlans', () => {
     expect(cleared.items.every((item) => item.note === undefined)).toBe(true);
   });
 
+  it('updates only the targeted pending unit when singleItemOnly is true', () => {
+    const plan = addPlanUnits(createTodayPlan(), 'A', 2);
+    const firstId = plan.items[0]!.id;
+    const withShared = updatePlanItemNote(plan, firstId, '默认备注');
+
+    const singleUpdated = updatePlanItemNote(
+      withShared,
+      firstId,
+      '第一轮专属目标',
+      {
+        singleItemOnly: true,
+      },
+    );
+    expect(singleUpdated.items[0]!.note).toBe('第一轮专属目标');
+    expect(singleUpdated.items[1]!.note).toBe('默认备注');
+
+    const singleCleared = updatePlanItemNote(singleUpdated, firstId, '  ', {
+      singleItemOnly: true,
+    });
+    expect(singleCleared.items[0]!.note).toBeUndefined();
+    expect(singleCleared.items[1]!.note).toBe('默认备注');
+  });
+
   it('removes a specific pending plan item by id without removing completed items', () => {
     const plan = addPlanUnits(createTodayPlan(), 'A', 2);
     const firstId = plan.items[0]!.id;

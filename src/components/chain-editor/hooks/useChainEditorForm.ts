@@ -8,6 +8,10 @@ import type {
 } from '../../../types';
 import { logger } from '../../../utils/logger';
 import { isDev } from '../../../utils/env';
+import {
+  clampTaskDuration,
+  DEFAULT_TASK_DURATION_MINUTES,
+} from '../../../utils/taskDuration';
 import { GLOBAL_BOOKING_SIGNAL } from '../../../utils/local-preferences/bookingPreferences';
 import {
   AUXILIARY_DURATION_PRESETS,
@@ -196,7 +200,9 @@ export function useChainEditorForm({
     if (isDurationless) {
       finalDuration = 0;
     } else if (duration === 0) {
-      finalDuration = 45;
+      finalDuration = DEFAULT_TASK_DURATION_MINUTES;
+    } else {
+      finalDuration = clampTaskDuration(duration);
     }
     const finalAuxiliaryDuration =
       auxiliaryDuration === 0 ? 15 : auxiliaryDuration;

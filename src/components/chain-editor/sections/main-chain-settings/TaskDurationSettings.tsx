@@ -2,6 +2,12 @@ import { Clock, Infinity as InfinityIcon } from 'lucide-react';
 import { NumericSliderField } from '../../../shared/NumericSliderField';
 import type { ChainEditorFormModel } from '../../hooks/useChainEditorForm';
 import { DURATION_PRESETS } from '../../constants';
+import {
+  clampTaskDuration,
+  DEFAULT_TASK_DURATION_MINUTES,
+  MAX_TASK_DURATION_MINUTES,
+  MIN_TASK_DURATION_MINUTES,
+} from '../../../../utils/taskDuration';
 import { MinimumDurationSettings } from './MinimumDurationSettings';
 
 export function TaskDurationSettings({
@@ -71,7 +77,11 @@ export function TaskDurationSettings({
             onChange={(event) => {
               if (event.target.value === 'custom') {
                 form.setIsCustomDuration(true);
-                form.setDuration(60);
+                form.setDuration(
+                  clampTaskDuration(
+                    form.duration || DEFAULT_TASK_DURATION_MINUTES,
+                  ),
+                );
               } else {
                 form.setIsCustomDuration(false);
                 form.setDuration(Number(event.target.value));
@@ -106,8 +116,8 @@ export function TaskDurationSettings({
               )}
               value={form.duration}
               onChange={form.setDuration}
-              min={1}
-              max={300}
+              min={MIN_TASK_DURATION_MINUTES}
+              max={MAX_TASK_DURATION_MINUTES}
               unit={translate('分钟', 'min')}
               formatValue={(value) => translate(`${value}分钟`, `${value} min`)}
               debounceMs={50}

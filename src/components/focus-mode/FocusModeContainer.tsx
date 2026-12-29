@@ -19,6 +19,7 @@ import { useFocusTimers } from './hooks/useFocusTimers';
 import { useFullscreen } from './hooks/useFullscreen';
 import { FocusModeView } from './FocusModeView';
 import { useI18n } from '../../i18n';
+import { isSessionForwardTimer } from '../../utils/taskDuration';
 
 interface FocusModeProps {
   session: ActiveSession;
@@ -51,7 +52,8 @@ export function FocusMode({
 }: FocusModeProps) {
   const { tr } = useI18n();
   const storage = useStorage();
-  const isDurationless = !!chain.isDurationless || session.duration === 0;
+  const isDurationless =
+    isSessionForwardTimer(session, chain) || session.duration === 0;
 
   const [showCompletionDialog, setShowCompletionDialog] = useState(false);
   const [showEarlyCompleteConfirm, setShowEarlyCompleteConfirm] =

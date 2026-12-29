@@ -9,6 +9,14 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added per-session duration override (`15–50` minutes) and a per-session
+  "No timer" (durationless) toggle to the start-task confirmation dialog,
+  without mutating the chain's default duration.
+- Tightened custom task duration bounds in the chain editor from `1–300`
+  minutes to `15–50` minutes while keeping the durationless mode toggle.
+- Decoupled the start-task confirmation dialog's session focus goal from
+  remaining pending daily plan units of the same chain, so customizing a
+  round's focus note only applies to that unit and session.
 - Completed migration from Netlify to Cloudflare Pages by removing legacy
   Netlify configuration (`netlify.toml`, `deploy.ps1`, `.netlify` gitignore),
   Netlify preview fallback checks, and updating deployment guides and READMEs.

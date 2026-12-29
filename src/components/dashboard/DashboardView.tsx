@@ -15,8 +15,9 @@ import { DashboardChainsSection } from './DashboardChainsSection';
 import { DashboardEmptyState } from './DashboardEmptyState';
 import { DashboardHero } from './DashboardHero';
 import { DashboardTopBar } from './DashboardTopBar';
+import { StartTaskConfirmDialog } from './StartTaskConfirmDialog';
 import { TodayPlanSection } from './TodayPlanSection';
-import { DialogShell } from '../shared/DialogShell';
+import type { StartSessionOptions } from '../../types';
 import type { DashboardProps } from './types';
 import type { DashboardController } from './useDashboardController';
 
@@ -154,7 +155,6 @@ export function DashboardView({
     chainId: string;
     planItemId?: string;
   } | null>(null);
-  const [pendingFocusNote, setPendingFocusNote] = useState('');
   const pendingChain = pendingStart
     ? chains.find((chain) => chain.id === pendingStart.chainId)
     : null;
@@ -167,18 +167,9 @@ export function DashboardView({
     ? getLastCompletionNote(history, pendingChain.id)
     : undefined;
 
-  useEffect(() => {
-    if (pendingStart) {
-      setPendingFocusNote(pendingPlanItem?.note ?? '');
-    } else {
-      setPendingFocusNote('');
-    }
-  }, [pendingStart, pendingPlanItem?.note]);
-
-  const confirmStart = () => {
+  const confirmStart = (trimmedNote: string, options: StartSessionOptions) => {
     if (!pendingStart) return;
     const request = pendingStart;
-    const trimmedNote = pendingFocusNote.trim();
     setPendingStart(null);
     setPendingStartFocusNote(request.chainId, trimmedNote);
     if (
@@ -186,13 +177,15 @@ export function DashboardView({
       onUpdatePlanItemNote &&
       trimmedNote !== (pendingPlanItem?.note ?? '').trim()
     ) {
-      void onUpdatePlanItemNote(request.planItemId, trimmedNote);
+      void onUpdatePlanItemNote(request.planItemId, trimmedNote, {
+        singleItemOnly: true,
+      });
     }
     if (request.planItemId) {
-      void onStartPlanItem(request.chainId, request.planItemId);
+      void onStartPlanItem(request.chainId, request.planItemId, options);
       return;
     }
-    onStartChain(request.chainId);
+    onStartChain(request.chainId, options);
   };
 
   return (
@@ -331,82 +324,14 @@ export function DashboardView({
       )}
 
       {pendingStart && pendingChain && (
-        <DialogShell
-          titleId="start-task-confirm-title"
-          descriptionId="start-task-confirm-description"
-          role="alertdialog"
-          onClose={() => setPendingStart(null)}
-          className="w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-2xl dark:border-slate-600 dark:bg-slate-800"
-        >
-          <h2
-            id="start-task-confirm-title"
-            className="font-chinese text-xl font-bold text-gray-950 dark:text-slate-100"
-          >
-            {tr('确认开启任务？', 'Start this task?')}
-          </h2>
-          <p
-            id="start-task-confirm-description"
-            className="mt-3 font-chinese text-gray-600 dark:text-slate-300"
-          >
-            {tr('即将开启：', 'About to start: ')}
-            <span className="font-semibold text-gray-950 dark:text-white">
-              {pendingChain.name}
-            </span>
-          </p>
-          {pendingLastProgress && (
-            <p className="mt-3 rounded-xl border border-[#E5E2DA] bg-[#F3F1EC] px-3 py-2 text-xs text-stone-600 dark:border-[#33312D] dark:bg-[#22211E] dark:text-stone-300">
-              <span className="font-semibold text-stone-700 dark:text-stone-200">
-                {tr('上次推进：', 'Last progress: ')}
-              </span>
-              {pendingLastProgress}
-            </p>
-          )}
-          <div className="mt-3">
-            <input
-              type="text"
-              value={pendingFocusNote}
-              onChange={(event) => setPendingFocusNote(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') {
-                  event.preventDefault();
-                  confirmStart();
-                }
-              }}
-              aria-label={tr(
-                '本轮具体目标（可选）',
-                'Session focus (optional)',
-              )}
-              placeholder={tr(
-                '本轮具体推进什么？（可选，直接回车开始）',
-                'What will you focus on? (optional, Enter to start)',
-              )}
-              className="w-full rounded-xl border border-[#DCD8CF] bg-[#FDFCFA] px-3.5 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 focus:border-indigo-400 focus:outline-none dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
-            />
-          </div>
-          <p className="mt-2.5 text-xs text-gray-500 dark:text-slate-400">
-            {tr(
-              '写下的目标会在专注中显示，并在完成时自动预填，也可在专注过程中随时补充。',
-              'Shown during focus and pre-filled on completion. You can also edit it anytime while focusing.',
-            )}
-          </p>
-          <div className="mt-6 flex justify-end gap-3">
-            <button
-              type="button"
-              data-dialog-initial-focus
-              onClick={() => setPendingStart(null)}
-              className="rounded-xl bg-gray-100 px-4 py-2.5 font-chinese font-medium text-gray-700 transition hover:bg-gray-200 dark:bg-slate-700 dark:text-slate-100 dark:hover:bg-slate-600"
-            >
-              {tr('取消', 'Cancel')}
-            </button>
-            <button
-              type="button"
-              onClick={confirmStart}
-              className="rounded-xl bg-primary-600 px-4 py-2.5 font-chinese font-medium text-white transition hover:bg-primary-700"
-            >
-              {tr('确认开启', 'Start task')}
-            </button>
-          </div>
-        </DialogShell>
+        <StartTaskConfirmDialog
+          chain={pendingChain}
+          initialNote={pendingPlanItem?.note ?? ''}
+          lastProgress={pendingLastProgress}
+          onCancel={() => setPendingStart(null)}
+          onConfirm={confirmStart}
+          tr={tr}
+        />
       )}
       <GlobalBookingModal
         isOpen={showBookingModal}

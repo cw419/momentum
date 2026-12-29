@@ -22,6 +22,7 @@ import {
 } from './completionState';
 import { toast } from '../../../utils/toast';
 import { getTodayPlan, setPlanItemStatus } from '../../../utils/dailyPlans';
+import { isSessionForwardTimer } from '../../../utils/taskDuration';
 
 const pendingCloudCompletions = new WeakMap<MomentumStorage, Set<string>>();
 
@@ -206,7 +207,7 @@ export function createCompletionHandlers({
       duration: activeSession.duration,
       wasSuccessful: true,
       actualDuration,
-      isForwardTimed: Boolean(chain.isDurationless),
+      isForwardTimed: isSessionForwardTimer(activeSession, chain),
       description,
       notes,
     };
@@ -483,7 +484,8 @@ export function createCompletionHandlers({
     );
     if (!chain) return;
 
-    if (chain.isDurationless) {
+    const isForwardTimed = isSessionForwardTimer(activeSession, chain);
+    if (isForwardTimed) {
       const sessionId = `${activeSession.chainId}_${activeSession.startedAt.getTime()}`;
       forwardTimerManager.clearTimer(sessionId);
     }
@@ -497,7 +499,7 @@ export function createCompletionHandlers({
       wasSuccessful: false,
       reasonForFailure: reason || '用户主动中断',
       actualDuration: activeSession.duration,
-      isForwardTimed: Boolean(chain.isDurationless),
+      isForwardTimed,
     };
 
     const updatedHistory = [

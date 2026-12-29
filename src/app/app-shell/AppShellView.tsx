@@ -290,7 +290,9 @@ export function AppShellView({
                 onCreateChainForToday={dashboard.handleCreateChainForToday}
                 onCreateTaskGroup={dashboard.handleCreateTaskGroup}
                 onOpenRSIP={dashboard.openRSIP}
-                onStartChain={dashboard.handleStartChain}
+                onStartChain={(chainId, options) =>
+                  dashboard.handleStartChain(chainId, undefined, options)
+                }
                 onAddPlanUnits={dashboard.addUnits}
                 onRemovePlanUnits={dashboard.removeUnits}
                 onRemovePlanItem={dashboard.removePlanItem}

@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from 'react';
 import type {
   ActiveSession,
   AppState,
+  StartSessionOptions,
   TaskLifecycleEvent,
 } from '../../../types';
 import type { MomentumStorage } from '../../../storage/MomentumStorage';
@@ -25,6 +26,10 @@ import {
   getSessionFocusKey,
   setSessionFocusNote,
 } from '../../../utils/local-preferences/sessionFocusNote';
+import {
+  clampTaskDuration,
+  DEFAULT_TASK_DURATION_MINUTES,
+} from '../../../utils/taskDuration';
 
 type Chain = AppState['chains'][number];
 type ScheduledSession = AppState['scheduledSessions'][number];
@@ -45,19 +50,43 @@ interface CreateStartChainHandlerParams {
   tr: (zh: string, en: string) => string;
 }
 
+function resolveSessionTiming(
+  chain: Chain,
+  options?: StartSessionOptions,
+): { isForwardTimer: boolean; duration: number } {
+  const isForwardTimer =
+    options?.isDurationless ?? Boolean(chain.isDurationless);
+  if (isForwardTimer) {
+    return { isForwardTimer: true, duration: 0 };
+  }
+  if (options?.duration !== undefined) {
+    return {
+      isForwardTimer: false,
+      duration: clampTaskDuration(options.duration),
+    };
+  }
+  return {
+    isForwardTimer: false,
+    duration:
+      chain.duration > 0 ? chain.duration : DEFAULT_TASK_DURATION_MINUTES,
+  };
+}
+
 function buildActiveSession(params: {
   chainId: string;
   chain: Chain;
   bettingSessionId: string | null;
   dailyPlanItemId?: string;
+  options?: StartSessionOptions;
 }): ActiveSession {
+  const timing = resolveSessionTiming(params.chain, params.options);
   return {
     id: params.bettingSessionId ?? crypto.randomUUID(),
-    isForwardTimer: Boolean(params.chain.isDurationless),
+    isForwardTimer: timing.isForwardTimer,
     chainId: params.chainId,
     dailyPlanItemId: params.dailyPlanItemId,
     startedAt: new Date(),
-    duration: params.chain.isDurationless ? 0 : params.chain.duration,
+    duration: timing.duration,
     isPaused: false,
     totalPausedTime: 0,
   };
@@ -118,7 +147,10 @@ export function createStartChainHandler({
     });
   }
 
-  async function maybeStartBettingSession(chainId: string): Promise<boolean> {
+  async function maybeStartBettingSession(
+    chainId: string,
+    options?: StartSessionOptions,
+  ): Promise<boolean> {
     if (!hasStorageCapability(storage, 'betting')) return false;
     if (pendingChainId) return false;
 
@@ -129,9 +161,12 @@ export function createStartChainHandler({
       const chain = findChain(chainId);
       if (!chain) return true;
 
+      const effectiveDuration = options
+        ? resolveSessionTiming(chain, options).duration
+        : chain.duration;
       const sessionId = await storage.createBettingSession(
         chainId,
-        chain.duration,
+        effectiveDuration,
       );
       if (!sessionId.ok) {
         logger.error('SESSIONS', 'Failed to create betting session', {
@@ -166,6 +201,7 @@ export function createStartChainHandler({
   async function startSingleChain(
     chain: Chain,
     dailyPlanItemId?: string,
+    options?: StartSessionOptions,
   ): Promise<void> {
     const currentState = readState();
     const existingScheduledSession = findScheduledSession(chain.id);
@@ -177,6 +213,7 @@ export function createStartChainHandler({
       chain,
       bettingSessionId,
       dailyPlanItemId,
+      options,
     });
     const pendingFocusNote = consumePendingStartFocusNote(chain.id);
     const planItemNote = dailyPlanItemId
@@ -261,8 +298,9 @@ export function createStartChainHandler({
   async function handleStartChain(
     chainId: string,
     dailyPlanItemId?: string,
+    options?: StartSessionOptions,
   ): Promise<void> {
-    if (await maybeStartBettingSession(chainId)) return;
+    if (await maybeStartBettingSession(chainId, options)) return;
 
     const chain = findChain(chainId);
     if (!chain) return;
@@ -273,7 +311,7 @@ export function createStartChainHandler({
     }
 
     try {
-      await startSingleChain(chain, dailyPlanItemId);
+      await startSingleChain(chain, dailyPlanItemId, options);
     } catch (error) {
       logger.error(
         'SESSIONS',

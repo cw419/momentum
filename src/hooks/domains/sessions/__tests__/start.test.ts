@@ -1297,4 +1297,58 @@ describe('createStartChainHandler', () => {
     expect(storage.saveActiveSession).not.toHaveBeenCalled();
     expect(storage.removeScheduledSession).not.toHaveBeenCalled();
   });
+
+  it('should apply per-session duration and durationless overrides without mutating chain defaults', async () => {
+    const timedChain = createUnitChain({
+      id: 'timed-chain',
+      duration: 50,
+      isDurationless: false,
+    });
+    let currentState = createAppState({ chains: [timedChain] });
+    const setState = vi.fn(
+      (updater: AppState | ((prev: AppState) => AppState)) => {
+        currentState =
+          typeof updater === 'function' ? updater(currentState) : updater;
+      },
+    );
+    const storage = createLocalStorageMock({
+      saveActiveSession: vi.fn(async () => undefined),
+    });
+    const handleStartChain = createStartChainHandler({
+      getState: () => currentState,
+      setState,
+      storage,
+      safelySaveChains: vi.fn(async () => undefined),
+      pendingChainId: null,
+      setPendingChainId: vi.fn(),
+      currentSessionId: null,
+      setCurrentSessionId: vi.fn(),
+      setShowBettingModal: vi.fn(),
+      tr,
+    });
+
+    await handleStartChain(timedChain.id, undefined, {
+      isDurationless: false,
+      duration: 25,
+    });
+
+    expect(currentState.activeSession).toMatchObject({
+      chainId: timedChain.id,
+      duration: 25,
+      isForwardTimer: false,
+    });
+    expect(currentState.chains[0]?.duration).toBe(50);
+
+    await handleStartChain(timedChain.id, undefined, {
+      isDurationless: true,
+      duration: 0,
+    });
+
+    expect(currentState.activeSession).toMatchObject({
+      chainId: timedChain.id,
+      duration: 0,
+      isForwardTimer: true,
+    });
+    expect(currentState.chains[0]?.isDurationless).toBe(false);
+  });
 });

@@ -142,6 +142,7 @@ export function updatePlanItemNote(
   plan: DailyPlan,
   itemId: string,
   note: string,
+  options?: { singleItemOnly?: boolean },
 ): DailyPlan {
   const trimmed = note.trim();
   const nextNote = trimmed.length > 0 ? trimmed : undefined;
@@ -152,7 +153,9 @@ export function updatePlanItemNote(
     ...plan,
     items: plan.items.map((item) =>
       item.id === itemId ||
-      (item.chainId === targetItem.chainId && item.status === 'pending')
+      (!options?.singleItemOnly &&
+        item.chainId === targetItem.chainId &&
+        item.status === 'pending')
         ? { ...item, note: nextNote }
         : item,
     ),
