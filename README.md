@@ -76,7 +76,7 @@ $$I = \int_{0}^{\infty} V(\tau) \cdot W(\tau) d\tau$$
 
 ## 直接使用
 
-https://momentumctdp.netlify.app/
+https://momentum-ctdp.pages.dev/
 <img width="1806" height="1218" alt="image" src="https://github.com/user-attachments/assets/6dcd2b1b-3cc8-4cc1-8e8c-57a2f97b1878" />
 
 ## 📖 使用指南

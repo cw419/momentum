@@ -2,7 +2,7 @@
 /**
  * Supabase 配置检查与环境自动路由 - 轻量级模块，不导入 Supabase SDK
  * - Production: 连接正式库 (gtgnzcjurmtdnzsivgfo)
- * - Staging (Cloudflare Pages Preview / Netlify Preview): 自动路由至独立测试库 (xnrfoprxgxdkkpjjautp)
+ * - Staging (Cloudflare Pages Preview): 自动路由至独立测试库 (xnrfoprxgxdkkpjjautp)
  */
 import { isStaging } from './env';
 

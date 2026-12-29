@@ -9,6 +9,9 @@ and versions use [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Completed migration from Netlify to Cloudflare Pages by removing legacy
+  Netlify configuration (`netlify.toml`, `deploy.ps1`, `.netlify` gitignore),
+  Netlify preview fallback checks, and updating deployment guides and READMEs.
 - Added Cloudflare Pages production and preview deployment support (automatic
   staging detection via `CF_PAGES` / `CF_PAGES_BRANCH` and `*.pages.dev` preview
   subdomains, PWA kill-switch on previews, and updated staging banner copy).

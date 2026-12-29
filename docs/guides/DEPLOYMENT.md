@@ -1,104 +1,50 @@
 # Momentum 项目部署指南
 
-## 🚀 快速部署
+## 🚀 Web 端部署（Cloudflare Pages）
 
-### 方法1：使用部署脚本（推荐）
+Momentum Web 端采用 **Cloudflare Pages** 托管，连接 GitHub 仓库后在推送代码时自动构建部署：
 
-```powershell
-# 在项目根目录运行
-.\deploy.ps1
+- **项目名称**: `momentum-ctdp`
+- **正式版 URL**: `https://momentum-ctdp.pages.dev`（追踪 `master` 分支）
+- **测试版 URL**: `https://new-feature-branch.momentum-ctdp.pages.dev`（追踪 `new-feature-branch` 分支）
+- **构建命令**: `npm run build`
+- **输出目录**: `dist`
+- **SPA 路由**: 仓库 `public/` 下不含 `404.html`，Cloudflare Pages 原生支持所有未匹配路由自动回退到 `/index.html`。
+
+### 手动本地验证构建
+
+```bash
+npm install
+npm run build
+npm run preview
 ```
-
-### 方法2：手动部署
-
-1. **安装依赖**
-
-   ```bash
-   npm install
-   ```
-
-2. **构建项目**
-
-   ```bash
-   npm run build
-   ```
-
-3. **安装 Netlify CLI**
-
-   ```bash
-   npm install -g netlify-cli
-   ```
-
-4. **登录 Netlify**
-
-   ```bash
-   netlify login
-   ```
-
-5. **链接到项目**
-
-   ```bash
-   netlify link --id 93d9da45-3df8-4a14-b24b-e4462436c75e
-   ```
-
-6. **部署到生产环境**
-   ```bash
-   netlify deploy --prod --dir=dist
-   ```
-
-## 📋 项目信息
-
-- **项目名称**: momentumctdp
-- **生产环境URL**: https://momentumctdp.netlify.app
-- **管理面板**: https://app.netlify.com/projects/momentumctdp
-- **GitHub仓库**: https://github.com/KenXiao1/momentum
 
 ## ⚙️ 环境变量
 
-项目已配置以下环境变量：
+在 Cloudflare Pages 控制台 → **Settings → Environment variables** 中分别配置 **Production** 与 **Preview**：
 
-- `VITE_SUPABASE_URL`: Supabase 项目URL
-- `VITE_SUPABASE_ANON_KEY`: Supabase 匿名密钥
-- `VITE_APP_ENV`: 自动由 `netlify.toml` 按部署上下文注入（`production` / `staging`）
-- `NODE_VERSION`: 20.19.0
+- `NODE_VERSION`: `20.19.0`
+- `VITE_APP_ENV`: Production 设为 `production`，Preview 设为 `staging`
+- `VITE_SUPABASE_URL`: 正式库 / 测试库 Supabase URL
+- `VITE_SUPABASE_ANON_KEY`: 正式库 / 测试库 Supabase 匿名密钥
 
-## 🧪 Netlify 正式版与测试版双环境隔离
+## 🧪 正式版与测试版双环境隔离
 
-为了让未合并到 `main` 的改动停留在独立测试 APP 上、不干扰日常使用：
+为了让未合并到 `master` 的改动停留在独立测试站上、不干扰日常使用：
 
-1. **开启测试分支部署**：在 Netlify 控制台 → `Site configuration` → `Build & deploy` → `Continuous deployment` → `Branches and deploy contexts`，将 `Branch deploys` 设为指定分支（例如 `new-feature-branch` 或 `staging`）。推送该分支后会自动部署到独立网址 `https://<branch>--<site>.netlify.app`，顶部自动展示 `测试环境 (Staging)` 标识条，标签页标题自动带有 `[TEST]` 前缀。
-2. **隔离测试数据库（推荐）**：在 Supabase 免费额度内创建第二个测试项目，并在 Netlify `Environment variables` 中按 Deploy Context 分别配置 `VITE_SUPABASE_URL` 与 `VITE_SUPABASE_ANON_KEY`：
-   - **Production**：指向正式 Supabase 项目
-   - **Branch deploys / Deploy previews**：指向测试 Supabase 项目（并同步 migrations）
-   - 若暂不建第二个库，也可在测试网址登录独立测试账号（不同子域名天然隔离浏览器 `localStorage`）。
-
-## 🔧 配置文件
-
-### netlify.toml
-
-```toml
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-
-[build.environment]
-  NODE_VERSION = "18"
-```
+1. **分支预览部署**：在 Cloudflare Pages → **Settings → Builds & deployments → Preview deployments** 中开启非生产分支自动部署。推送 `new-feature-branch` 后会自动部署到 `https://new-feature-branch.momentum-ctdp.pages.dev`，页面左下角自动展示 `测试环境 · db:xnrfop` 徽标，标签页标题自动带有 `[TEST]` 前缀，并禁用 PWA Service Worker 防止缓存旧版本。
+2. **隔离测试数据库**：
+   - **Production（`master`）**：连接正式 Supabase 项目（`gtgnzcjurmtdnzsivgfo`）
+   - **Preview（`new-feature-branch`）**：连接测试 Supabase 项目（`xnrfoprxgxdkkpjjautp`，`src/utils/supabaseConfig.ts` 内置防误连保护，阻止测试站误连正式库）
+3. **Supabase 回调地址**：需在两个 Supabase 项目的 **Authentication → URL Configuration** 中将 `https://momentum-ctdp.pages.dev/**` 与 `https://*.momentum-ctdp.pages.dev/**` 加入 Redirect URLs。
 
 ## 📝 部署检查清单
 
-- [x] 项目构建成功
-- [x] Netlify CLI 已安装
-- [x] 已登录 Netlify 账户
-- [x] 已链接到正确的项目
-- [x] 环境变量已配置
-- [x] 部署成功
-- [x] 网站可访问
+- [x] 本地 `npm run build` 构建成功
+- [x] Cloudflare Pages 已绑定 GitHub 仓库并配置 `master` 为生产分支
+- [x] Production 与 Preview 环境变量已分别配置
+- [x] Supabase Redirect URLs 与 Site URL 已更新
+- [x] 正式站与测试站均可正常访问与登录
 
 ## 🖥️ Tauri 桌面端构建
 
@@ -151,18 +97,16 @@ Tauri updater 插件已集成（`tauri-plugin-updater`）。生产环境需要�
 
 ### 构建失败
 
-- 检查 Node.js 版本是否为 18+
+- 检查 Node.js 版本是否为 20.19+
 - 确保所有依赖已正确安装
 - 检查 TypeScript 编译错误
 
 ### 部署失败
 
-- 确认已正确登录 Netlify
-- 检查项目链接是否正确
-- 验证环境变量配置
+- 检查 Cloudflare Pages 构建日志与分支设置
+- 验证 Production / Preview 环境变量配置
 
-### 网站无法访问
+### 网站无法访问或登录回调失败
 
-- 检查 Netlify 部署日志
-- 确认域名配置正确
-- 验证重定向规则
+- 检查 Cloudflare Pages 部署状态与域名配置
+- 确认 Supabase Authentication → URL Configuration 中已加入 `*.momentum-ctdp.pages.dev`

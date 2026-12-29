@@ -89,8 +89,7 @@ momentum-new-feature-branch/
 ├── package.json                 # 项目依赖配置
 ├── vite.config.ts              # Vite 构建配置
 ├── tailwind.config.js          # Tailwind CSS 配置
-├── tsconfig.json               # TypeScript 配置
-└── netlify.toml                # Netlify 部署配置
+└── tsconfig.json               # TypeScript 配置
 ```
 
 ## 核心文件详解
@@ -523,20 +522,14 @@ VITE_SUPABASE_URL=你的Supabase项目URL
 VITE_SUPABASE_ANON_KEY=你的Supabase匿名密钥
 ```
 
-### 3. Netlify 部署
+### 3. Cloudflare Pages 部署
 
-配置文件: `netlify.toml`
+在 Cloudflare Pages 控制台绑定 GitHub 仓库即可自动构建部署：
 
-```toml
-[build]
-  command = "npm run build"
-  publish = "dist"
-
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
-```
+- **Production branch**: `master`
+- **Build command**: `npm run build`
+- **Build output directory**: `dist`
+- 仓库 `public/` 下不含 `404.html`，Cloudflare Pages 原生支持 SPA 路由自动回退到 `/index.html`。
 
 ## 开发最佳实践
 

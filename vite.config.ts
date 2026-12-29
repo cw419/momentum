@@ -4,14 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { visualizer } from 'rollup-plugin-visualizer';
 
 const isTauri = !!process.env.TAURI_ENV_PLATFORM;
-const netlifyContext = process.env.CONTEXT;
 const isCloudflarePreviewBuild =
   process.env.CF_PAGES === '1' && process.env.CF_PAGES_BRANCH !== 'master';
 const isStagingBuild =
-  process.env.VITE_APP_ENV === 'staging' ||
-  netlifyContext === 'branch-deploy' ||
-  netlifyContext === 'deploy-preview' ||
-  isCloudflarePreviewBuild;
+  process.env.VITE_APP_ENV === 'staging' || isCloudflarePreviewBuild;
 
 function stagingServiceWorkerKillSwitch() {
   const selfDestructSw = `self.addEventListener('install', () => { self.skipWaiting(); });

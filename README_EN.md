@@ -75,7 +75,7 @@ This principle overcomes the difficulty of getting started by using a "pre-commi
 
 ## Use It Directly
 
-https://momentumctdp.netlify.app/
+https://momentum-ctdp.pages.dev/
 <img width="1806" height="1218" alt="image" src="https://github.com/user-attachments/assets/6dcd2b1b-3cc8-4cc1-8e8c-57a2f97b1878" />
 
 ## 📖 User Guide
